@@ -7,7 +7,8 @@
 ## Implemented Features (Verified via `tsc`, `eslint`, `vitest`, `next build`, and Live Supabase Migrations)
 
 ### Milestone 1 — Foundation & Supabase Rebase
-- **Permanent Coding-Agent & Engineering Docs:** `AGENTS.md`, `GEMINI.md`, `ARCHITECTURE.md`, `DATABASE.md`, `DECISIONS.md`, `ROADMAP.md`, `TASKS.md`, `SECURITY.md`, `API.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`.
+- **Permanent Coding-Agent, Product & Operations Docs:** `AGENTS.md`, `GEMINI.md`, `PRD.md`, `TRD.md`, `ARCHITECTURE.md`, `DATABASE.md`, `DEPLOYMENT.md`, `RUNBOOK.md`, `TESTING.md`, `DECISIONS.md`, `ROADMAP.md`, `TASKS.md`, `SECURITY.md`, `API.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`.
+- **Legal & Support Pages:** Dedicated `/privacy` (Privacy Policy), `/terms` (Terms of Service & off-platform disclaimers), and searchable `/help` (Help Center + live reputation scoring rules) wired across Footer, Auth Forms, and mobile navigation.
 - **Supabase Rebase & Prisma Removal:** Removed legacy Prisma/NextAuth stubs (`prisma/`, `auth.ts`, `lib/db.ts`, `app/api/auth/`, `components/navbar.tsx`); integrated `@supabase/ssr` + `@supabase/supabase-js` connected to Supabase project `yvicqioacuctflpxhytu` with 8 SQL migrations and generated `types/database.ts`.
 - **Design System & Navigation:** Dark technical UI tokens (`#080B12`, `#101722`, `#151F2C`, `#42E6C0`, `#7589FF`), accessible primitives in `components/ui/`, responsive desktop navbar + mobile drawer + live unread notification badge.
 - **Auth & Profiles:** Email/Password, Magic Link, GitHub OAuth flow (`/login`, `/register`, `/auth/callback`, `/auth/confirm`, `/auth/signout`), `/onboarding`, `/api/profiles/me`, DB privilege-escalation triggers (`users_guard_privileged_columns`), `/u/[username]`.
@@ -36,7 +37,7 @@
 - **Global Leaderboard:** `/leaderboard` and `GET /api/leaderboard` supporting 7 categories across Weekly, Monthly, and All-Time windows with ranking explanations.
 
 ### Milestone 7 — Administration & Hardening *(In Progress)*
-- **Implemented:** `/admin` console and `/api/admin/{reports,users,projects,announcements,reputation/rollback}` routes enforcing strict server RBAC + RLS + `audit_logs`, HTTP security headers (`next.config.ts`), in-memory/per-key rate limits (`lib/security/rate-limit.ts`), Vitest unit, API security guard, and live Supabase RLS integration tests (`16/16` passing).
+- **Implemented:** `/admin` console and `/api/admin/{reports,users,projects,announcements,reputation/rollback}` routes enforcing strict server RBAC + RLS + `audit_logs`, HTTP security headers (`next.config.ts`), in-memory/per-key rate limits (`lib/security/rate-limit.ts`), Vitest unit, UI, API security guard, and live Supabase RLS integration tests.
 
 ---
 

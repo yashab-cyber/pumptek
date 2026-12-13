@@ -310,8 +310,19 @@ export function AuthForm({
 
       <p className="mt-4 border-t border-line/60 pt-4 text-[11px] leading-5 text-muted">
         Non-custodial platform: PumpTek never requests wallet private keys or
-        recovery seed phrases. GitHub OAuth requires GitHub provider setup in
-        Supabase Auth.
+        recovery seed phrases. By continuing, you agree to our{' '}
+        <Link href="/terms" className="text-foreground underline hover:text-mint">
+          Terms of Service
+        </Link>{' '}
+        and{' '}
+        <Link href="/privacy" className="text-foreground underline hover:text-mint">
+          Privacy Policy
+        </Link>
+        . Need assistance? Visit the{' '}
+        <Link href="/help" className="text-mint hover:underline">
+          Help Center
+        </Link>
+        .
       </p>
     </div>
   );

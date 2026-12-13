@@ -369,6 +369,30 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
                 </Link>
               </div>
             )}
+
+            <div className="mt-3 flex items-center justify-center gap-4 border-t border-line/60 pt-3 text-xs text-muted">
+              <Link
+                href="/help"
+                onClick={() => setMobileOpen(false)}
+                className="hover:text-mint"
+              >
+                Help Center
+              </Link>
+              <Link
+                href="/privacy"
+                onClick={() => setMobileOpen(false)}
+                className="hover:text-mint"
+              >
+                Privacy
+              </Link>
+              <Link
+                href="/terms"
+                onClick={() => setMobileOpen(false)}
+                className="hover:text-mint"
+              >
+                Terms
+              </Link>
+            </div>
           </div>
         </div>
       )}

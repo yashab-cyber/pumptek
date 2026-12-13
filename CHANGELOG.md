@@ -4,6 +4,20 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.3.0-docs-legal-help] - 2026-12-14
+
+### Added & Updated
+- **Product, Technical & Operations Documentation Suite:**
+  - Authored [PRD.md](./PRD.md), [TRD.md](./TRD.md), [DEPLOYMENT.md](./DEPLOYMENT.md), [RUNBOOK.md](./RUNBOOK.md), and [TESTING.md](./TESTING.md).
+  - Upgraded [README.md](./README.md) with documentation index, implemented route/capability tables, non-custodial trust/reputation rules, repository structure, and verified quick-start instructions.
+- **Privacy, Terms & Help Pages:**
+  - Built `/privacy` ([app/privacy/page.tsx](./app/privacy/page.tsx)) detailing authentication, RLS data isolation, Supabase Storage boundaries, and strict non-custodial zero-private-key assurances.
+  - Built `/terms` ([app/terms/page.tsx](./app/terms/page.tsx)) detailing non-custodial/no-advice rules, `UNVERIFIED_OFF_PLATFORM` collaboration disclaimers, token launch verification tiers, and fair-conduct rules.
+  - Built `/help` ([app/help/page.tsx](./app/help/page.tsx) & [components/help/help-center.tsx](./components/help/help-center.tsx)) featuring searchable/filterable FAQs, quick-start cards, and live `REPUTATION_RULES` reference table.
+  - Wired `/help`, `/privacy`, and `/terms` links cleanly across [footer.tsx](./components/layout/footer.tsx), [auth-form.tsx](./components/auth/auth-form.tsx), and [navbar-client.tsx](./components/layout/navbar-client.tsx) mobile navigation, plus unit tests in [help-legal-pages.test.tsx](./tests/unit/help-legal-pages.test.tsx).
+
+---
+
 ## [0.2.0-supabase-platform] - 2026-12-14
 
 ### Removed

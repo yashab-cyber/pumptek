@@ -73,9 +73,26 @@ export function Footer() {
 
           <div>
             <h3 className="text-xs font-semibold uppercase tracking-wider text-foreground">
-              Trust & Safety
+              Support & Legal
             </h3>
-            <p className="mt-3 text-xs leading-5 text-muted">
+            <ul className="mt-3 space-y-2 text-xs text-muted">
+              <li>
+                <Link href="/help" className="hover:text-mint">
+                  Help Center & FAQ
+                </Link>
+              </li>
+              <li>
+                <Link href="/privacy" className="hover:text-mint">
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link href="/terms" className="hover:text-mint">
+                  Terms of Service
+                </Link>
+              </li>
+            </ul>
+            <p className="mt-4 text-[11px] leading-5 text-muted">
               Non-custodial platform. PumpTek never requests private keys or
               seed phrases, never autonomously trades or deploys tokens, and
               never guarantees financial outcomes.
@@ -88,10 +105,20 @@ export function Footer() {
             © {new Date().getFullYear()} PumpTek. Build technology. Launch
             culture.
           </span>
-          <span>
-            Independent Web3 developer & creator ecosystem · Not affiliated with
-            Pump.fun
-          </span>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link href="/help" className="hover:text-mint">
+              Help
+            </Link>
+            <Link href="/privacy" className="hover:text-mint">
+              Privacy
+            </Link>
+            <Link href="/terms" className="hover:text-mint">
+              Terms
+            </Link>
+            <span>
+              Independent Web3 ecosystem · Not affiliated with Pump.fun
+            </span>
+          </div>
         </div>
       </div>
     </footer>
