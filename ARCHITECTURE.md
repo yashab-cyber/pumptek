@@ -49,17 +49,14 @@ The backend follows a layered structure inside Next.js:
    - Applies rate limiting and request body size bounds.
    - Validates input payloads with Zod schemas (`lib/validation/`).
    - Calls typed domain services (`lib/services/`) and returns canonical JSON responses.
-2. **Domain Service Layer (`lib/services/`):**
-   - `projects.service.ts` — CRUD, slug generation, FTS search, bookmarking, following, moderation visibility.
-   - `profiles.service.ts` — Unified user profile + DeveloperProfile + CreatorProfile + role capabilities.
-   - `collaborations.service.ts` — Proposal workflow, revision negotiation, immutable `agreement_versions`, multi-party approvals, milestones, timeline activity.
-   - `launches.service.ts` — Assisted Pump.fun launch listings, mint/URL validation, collaborator approval enforcement, verification status labeling.
-   - `wallets.service.ts` — Nonce generation, Ed25519 signature verification, replay protection.
-   - `community.service.ts` — Discussions, nested replies, polls, reactions, reporting.
-   - `messaging.service.ts` — 1:1 conversations, participant validation, blocking, read tracking.
-   - `notifications.service.ts` — Unified event dispatch (`in_app` now, extensible channel adapters for email/push later).
-   - `reputation.service.ts` — Versioned XP rules, idempotent event ledger, anti-abuse checks, leaderboard aggregations, rollback support.
-   - `admin.service.ts` — Account moderation, report resolution, dispute review, audit logs, feature flags.
+2. **Domain Service Layer (`lib/services/` & route domain handlers):**
+   - `home.service.ts` — Live homepage counts, featured/trending/recent projects, featured developers/creators, active announcements, leaderboard preview.
+   - `profiles.service.ts` — Authenticated user profile queries & role capability updates.
+   - `projects.service.ts` — Marketplace search/FTS, category queries, project detail lookups, bookmarks/follows/votes metadata.
+   - `directories.service.ts` — Searchable Developer and Pump.fun Creator directories.
+   - `collaborations.service.ts` — Collaboration queries, participants, immutable `agreement_versions`, milestones, and timeline activity.
+   - `reputation.service.ts` — Versioned XP/level calculations, 7-category leaderboards, achievement projections, and ranking rules.
+   - Route handlers under `app/api/{wallets,launches,discussions,conversations,notifications,admin}/` pair Zod schemas (`lib/validation/`) and RBAC guards (`lib/security/`) directly with Supabase RLS and Postgres transactional RPCs.
 3. **Database Logic (`supabase/migrations/`):**
    - Atomic state transitions & reputation ledger mutations encapsulated in PostgreSQL functions (`SECURITY DEFINER` RPCs where cross-user writes or immutable snapshots require transactional integrity).
 

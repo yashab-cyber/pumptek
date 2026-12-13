@@ -65,9 +65,10 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) and [DATABASE.md](./DATABASE.md) for fu
 3. Fill in your Supabase credentials in `.env`:
    - `NEXT_PUBLIC_APP_URL` (e.g., `http://localhost:3000`)
    - `NEXT_PUBLIC_SUPABASE_URL`
-   - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-   - `SUPABASE_SERVICE_ROLE_KEY` (server-only, optional for privileged jobs)
+   - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or `NEXT_PUBLIC_SUPABASE_ANON_KEY`)
+   - `SUPABASE_SERVICE_ROLE_KEY` (server-only, optional — required to persist `WALLET_SIGNED` wallet verifications and verified GitHub repository badges)
    - `SOLANA_RPC_URL` (optional, read-only RPC for on-chain mint verification)
+   - `GITHUB_TOKEN` (optional, higher GitHub REST API rate limits for repo verification checks)
 4. Configure **GitHub OAuth** and **Email Auth** inside your Supabase Dashboard under **Authentication → Providers**, setting the redirect callback URL to:
    `https://<your-project-ref>.supabase.co/auth/v1/callback`
 
@@ -115,13 +116,13 @@ PumpTek enforces automated verification before marking features complete:
 ## Roadmap
 
 Development is structured across 8 milestones:
-1. Foundation & Supabase migration (`In Progress`)
-2. Developer Ecosystem (Marketplace CRUD, Search, Directories, GitHub Verification)
-3. Collaboration Engine (Proposals, Immutable Agreements, Approvals, Milestones)
-4. Community, Realtime Messaging, Notifications & Role Dashboards
-5. Pump.fun Assisted Launch System & Nonce-Verified Solana Wallets
-6. Reputation Ledger, Achievements & Multi-Category Leaderboards
-7. Administration, Audit Logs, Security Hardening & E2E Tests
-8. Future Expansion (AI Matchmaker, Health Score, Hackathons, Grants, Public API/SDK, Organizations)
+1. Foundation & Supabase migration (`Implemented`)
+2. Developer Ecosystem (Marketplace CRUD, Search, Directories, GitHub Verification) (`Implemented`)
+3. Collaboration Engine (Proposals, Immutable Agreements, Approvals, Milestones) (`Implemented`)
+4. Community, Realtime Messaging, Notifications & Role Dashboards (`Implemented`)
+5. Pump.fun Assisted Launch System & Nonce-Verified Solana Wallets (`Implemented`)
+6. Reputation Ledger, Achievements & Multi-Category Leaderboards (`Implemented`)
+7. Administration, Audit Logs, Security Hardening & E2E Tests (`In Progress` — unit/security/RLS tests passing; Playwright E2E suite & CSP hardening remaining)
+8. Future Expansion (AI Matchmaker, Health Score, Hackathons, Grants, Public API/SDK, Organizations) (`Planned`)
 
 Track live status in [ROADMAP.md](./ROADMAP.md) and [TASKS.md](./TASKS.md).

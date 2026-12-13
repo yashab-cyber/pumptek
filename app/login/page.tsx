@@ -1,3 +1,31 @@
-import { signIn } from '@/auth';
-import { Github } from 'lucide-react';
-export default function LoginPage(){return <div className="grid min-h-[70vh] place-items-center px-5"><div className="w-full max-w-md rounded-3xl border border-line bg-panel p-8 text-center"><div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-mint text-ink">PT</div><h1 className="mt-5 text-2xl font-bold">Join the builders</h1><p className="mt-2 text-sm leading-6 text-muted">Sign in to publish projects, connect with collaborators and build your reputation.</p><form action={async()=>{'use server';await signIn('github',{redirectTo:'/'});}}><button className="mt-7 flex w-full items-center justify-center gap-3 rounded-xl bg-white px-4 py-3 font-semibold text-ink"><Github size={18}/> Continue with GitHub</button></form><p className="mt-5 text-xs text-muted">GitHub authentication is used to establish your account. Repository ownership checks should be completed before granting verification badges.</p></div></div>}
+import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { getCurrentActor } from '@/lib/security/auth';
+import { AuthForm } from '@/components/auth/auth-form';
+
+export const metadata: Metadata = {
+  title: 'Sign in',
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ redirectTo?: string; error?: string }>;
+}) {
+  const { actor } = await getCurrentActor();
+  const params = await searchParams;
+
+  if (actor) {
+    redirect('/dashboard');
+  }
+
+  return (
+    <div className="mx-auto grid min-h-[75vh] max-w-7xl place-items-center px-4 py-12">
+      <AuthForm
+        mode="login"
+        redirectTo={params.redirectTo}
+        initialError={params.error}
+      />
+    </div>
+  );
+}

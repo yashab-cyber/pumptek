@@ -4,66 +4,57 @@
 
 ---
 
-## Implemented Features (Verified Starter Baseline)
-- Basic Next.js 15 App Router project scaffold with Tailwind CSS.
-- Starter public pages (read-only shells): `/`, `/projects`, `/projects/[slug]`, `/collaborate`, `/launches`, `/leaderboard`, `/login`.
-- `GET /api/health` basic liveness JSON endpoint.
-- Starter `GET/POST /api/projects` prototype (currently targeting legacy Prisma model; requires migration to Supabase + full validation/auth/pagination).
+## Implemented Features (Verified via `tsc`, `eslint`, `vitest`, `next build`, and Live Supabase Migrations)
 
----
+### Milestone 1 — Foundation & Supabase Rebase
+- **Permanent Coding-Agent & Engineering Docs:** `AGENTS.md`, `GEMINI.md`, `ARCHITECTURE.md`, `DATABASE.md`, `DECISIONS.md`, `ROADMAP.md`, `TASKS.md`, `SECURITY.md`, `API.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`.
+- **Supabase Rebase & Prisma Removal:** Removed legacy Prisma/NextAuth stubs (`prisma/`, `auth.ts`, `lib/db.ts`, `app/api/auth/`, `components/navbar.tsx`); integrated `@supabase/ssr` + `@supabase/supabase-js` connected to Supabase project `yvicqioacuctflpxhytu` with 8 SQL migrations and generated `types/database.ts`.
+- **Design System & Navigation:** Dark technical UI tokens (`#080B12`, `#101722`, `#151F2C`, `#42E6C0`, `#7589FF`), accessible primitives in `components/ui/`, responsive desktop navbar + mobile drawer + live unread notification badge.
+- **Auth & Profiles:** Email/Password, Magic Link, GitHub OAuth flow (`/login`, `/register`, `/auth/callback`, `/auth/confirm`, `/auth/signout`), `/onboarding`, `/api/profiles/me`, DB privilege-escalation triggers (`users_guard_privileged_columns`), `/u/[username]`.
+- **Live Homepage & Health Check:** `/` renders real DB counts, featured/trending/recent projects, developers, creators, leaderboard preview, collaboration opportunities, and explicit error/empty states; `GET /api/health` verifies live Supabase connectivity.
 
-## Currently Being Developed (Milestone 1 — Foundation)
-- Repository audit & permanent coding-agent documentation (`AGENTS.md`, `GEMINI.md`, `ARCHITECTURE.md`, `DATABASE.md`, `DECISIONS.md`, `TASKS.md`, `SECURITY.md`, `API.md`, `CONTRIBUTING.md`, `CHANGELOG.md`, `README.md`).
-- Migration from local Prisma/NextAuth starter to **Supabase** (PostgreSQL + Auth + Storage + Realtime + RLS) *(blocked on restoring paused Supabase project `dmobvhevocjpryupnnqk`)*.
-- PumpTek dark technical design system (`components/ui/*`), accessible responsive navbar/mobile drawer, error/loading/empty states, ESLint + Vitest + Playwright setup.
-- Supabase Auth (GitHub OAuth + Email/Magic Link), user onboarding, unified User + Developer + Creator profiles, and RBAC foundation.
-- Live database-backed homepage statistics & empty-state handling.
-
----
-
-## Planned Features (Milestones 2–7)
-
-### Milestone 2 — Developer Ecosystem
-- Complete Project Marketplace CRUD (create, edit, publish/unpublish, soft delete with confirmations, 12 standardized categories, roadmaps/milestones, media uploads via Supabase Storage).
-- Unified Search & Discovery (PostgreSQL FTS, category/tech/status/availability filters, sorting, pagination).
-- Project interactions: bookmarking, following, authenticated 1-per-account upvoting, project activity logs, reporting.
-- Searchable Developer Directory (`/developers`) & Pump Creator Directory (`/creators`).
-- GitHub OAuth & repository ownership verification workflow.
+### Milestone 2 — Developer Ecosystem & Directories
+- **Project Marketplace CRUD:** `/projects`, `/projects/new`, `/projects/[slug]`, `/projects/[slug]/edit`, `GET/POST /api/projects`, `GET/PATCH/DELETE /api/projects/[id]`, Supabase Storage image uploads (`POST /api/uploads/media` -> `avatars` and `project-media` buckets), 12 standardized categories, PostgreSQL FTS search, filters, sorting, and server pagination.
+- **Project Interactions & Milestones:** 1-per-account voting (`POST /api/projects/[id]/vote`, grants 0 XP), bookmarking, following, roadmap milestones (`/api/projects/[id]/milestones`), reporting (`POST /api/reports`), and threaded comments (`/api/comments`).
+- **Directories & GitHub Verification Boundary:** Searchable `/developers` (`/api/developers`) and `/creators` (`/api/creators`), plus `POST /api/projects/[id]/verify-github` using GitHub REST API (persistence gated cleanly on `SUPABASE_SERVICE_ROLE_KEY`).
 
 ### Milestone 3 — Collaboration Engine
-- Full proposal submission workflow (developer <-> creator) with structured terms & responsibilities.
-- Negotiation & revision loop producing immutable `agreement_versions`.
-- Explicit multi-party approval flow and publication privacy toggle.
-- Collaboration dashboard (`/collaborations/[id]`) with Overview, Participants, Agreement History, Milestones, Updates, and Activity Timeline.
-- Dispute flagging & cancellation workflows.
+- **Proposal & Negotiation Workflow:** `/collaborate`, `/collaborations`, `/collaborations/new`, `/collaborations/[id]`, `GET/POST /api/collaborations`, `POST /api/collaborations/[id]/revisions`, atomic `create_collaboration_proposal` and `submit_agreement_revision` Postgres RPCs producing immutable `agreement_versions` rows.
+- **Multi-Party Approval & Publication Gating:** `POST /api/collaborations/[id]/approve` (individual participant approvals via `approve_agreement_version`), `POST /api/collaborations/[id]/consent` (mutual `public_publication_consent`), `POST /api/collaborations/[id]/transition`, milestones (`/milestones`), updates (`/updates`), and Supabase Realtime activity timeline updates.
 
-### Milestone 4 — Community, Messaging & Notifications
-- Public community discussions (`/community`) supporting categories, questions, announcements, polls, nested replies, reactions, bookmarks, and mentions.
-- Direct 1:1 messaging (`/messages`) powered by Supabase Realtime + user blocking & conversation reporting.
-- Real-time notifications (`/notifications`) covering proposals, approvals, messages, comments, follows, milestones, and announcements (with extensible email adapter interface).
+### Milestone 4 — Community, Messaging, Notifications & Dashboards
+- **Community Discussions & Polls:** `/community`, `/community/[id]`, `GET/POST /api/discussions`, 1-vote-per-user polls (`/api/discussions/[id]/vote`), bookmarks (`/bookmark`), emoji reactions (`/api/reactions`), and comments.
+- **Realtime Direct Messaging & Blocking:** `/messages`, `/api/conversations`, `/api/conversations/[id]/messages`, `get_or_create_direct_conversation` RPC, `/api/users/[id]/block` enforced in Postgres RLS & triggers.
+- **Notifications & Role-Aware Dashboard:** `/notifications` (`/api/notifications`) with Supabase Realtime subscriptions + `/dashboard` showing live user projects, collaborations, launches, saved items, achievements, reputation, and settings.
 
 ### Milestone 5 — Pump.fun Assisted Launch System
-- Nonce-based server-verified Solana wallet linking (`wallets`, `wallet_verifications`).
-- Creator-approved Launch Directory (`/launches`) and individual Token Launch detail pages (`/launches/[id]`).
-- Project-to-token relationships, collaborator approval gating, verification tier badges (`USER_SUBMITTED`, `WALLET_SIGNED`, `ONCHAIN_VERIFIED`, `EXTERNAL_INTEGRATION`), and safe external URL validation.
+- **Non-Custodial Solana Wallet Verification:** `/api/wallets`, `/api/wallets/challenge` (5-min single-use nonces), `/api/wallets/verify` (server-side Ed25519 signature verification; requires `SUPABASE_SERVICE_ROLE_KEY` for trusted verification persistence).
+- **Assisted Launch Directory:** `/launches`, `/launches/new`, `/launches/[id]`, `/api/launches`, `/api/launches/[id]` enforcing Solana mint validation, `https://pump.fun/...` URL check, collaborator confirmation gates, and explicit provenance tiers (`USER_SUBMITTED`, `WALLET_SIGNED`, `ONCHAIN_VERIFIED`, `EXTERNAL_INTEGRATION`).
 
 ### Milestone 6 — Global Leaderboard & Reputation
-- Idempotent, versioned `reputation_events` ledger & `reputation_scores` projections.
-- Achievement badges (`achievements`, `user_achievements`) and level progression.
-- 7 leaderboard categories (Top Developers, Top Pump Creators, Top Projects, Top Collaborators, Rising Stars, Community Contributors, Monthly Champions) across Weekly / Monthly / All-Time windows + historical snapshots.
-- Ranking explanation UI and anti-abuse/rollback tooling.
+- **Idempotent Reputation Ledger:** Append-only `reputation_events`, `reputation_scores`, seeded `achievements`, DB triggers (`rep_on_project_publish`, `rep_on_collaboration_complete`, `rep_on_collab_milestone_complete`, `rep_on_discussion_insert`, `rep_on_comment_insert`), daily caps, and `admin_rollback_reputation_event` RPC.
+- **Global Leaderboard:** `/leaderboard` and `GET /api/leaderboard` supporting 7 categories across Weekly, Monthly, and All-Time windows with ranking explanations.
 
-### Milestone 7 — Administration, Security & Production Hardening
-- Dedicated Admin & Moderator console (`/admin`) with strict server + RLS enforcement.
-- Report queue, content moderation, account suspension, profile/project verification, featured curation, category & announcement management, dispute review, feature flags, and immutable `audit_logs`.
-- Rate limiting, CSP/HSTS security headers, query-plan tuning, backup/restore runbooks, full E2E & security test suite.
+### Milestone 7 — Administration & Hardening *(In Progress)*
+- **Implemented:** `/admin` console and `/api/admin/{reports,users,projects,announcements,reputation/rollback}` routes enforcing strict server RBAC + RLS + `audit_logs`, HTTP security headers (`next.config.ts`), in-memory/per-key rate limits (`lib/security/rate-limit.ts`), Vitest unit, API security guard, and live Supabase RLS integration tests (`16/16` passing).
+
+---
+
+## Remaining Milestone 7 Hardening & Operational Configuration
+- Add **Playwright E2E test suite** covering desktop and mobile user journeys (registration, project publishing, collaboration approval, messaging, wallet challenge, launch directory).
+- Configure optional production secrets where desired:
+  - `SUPABASE_SERVICE_ROLE_KEY` (required in runtime `.env` for persistent `WALLET_SIGNED` wallet verification and verified GitHub repo badges).
+  - GitHub OAuth Client ID/Secret and production SMTP in the Supabase Dashboard (`Authentication -> Providers`).
+  - `SOLANA_RPC_URL` and `GITHUB_TOKEN` for higher rate limits / on-chain mint verification enrichment.
+- Optional SQL cleanup in Supabase Studio SQL Editor: replace overlapping `FOR ALL` admin/owner policies with split `INSERT`/`UPDATE`/`DELETE` policies on 5 tables (`project_categories`, `project_milestones`, `collaboration_milestones`, `feature_flags`, `platform_announcements`) to clear the 5 remaining `multiple_permissive_policies` performance advisor warnings (skipped in automated MCP runs because `DROP POLICY` requires interactive confirmation).
+- Add explicit `Content-Security-Policy` and production HSTS headers tailored to the deployed domain & Supabase project URL.
 
 ---
 
 ## Research-Required Features
 - **Official Pump.fun metadata integration:** Evaluate whether any official, publicly documented Pump.fun metadata endpoints or Solana on-chain bonding-curve/Metaplex indexers are reliable without reverse-engineering private APIs.
 - **GitHub ownership re-verification cadence:** Design webhook vs periodic OAuth token check strategy for detecting repo transfers/deletions.
-- **Solana RPC & Helius/RPC read verification:** Evaluate read-only RPC provider requirements for verifying token mint existence and creator authority on-chain.
+- **Solana RPC read verification:** Evaluate read-only RPC provider requirements (`getAccountInfo` / Metaplex metadata) for transitioning eligible launches from `WALLET_SIGNED` to `ONCHAIN_VERIFIED`.
 
 ---
 

@@ -1,6 +1,473 @@
 import Link from 'next/link';
-import { ArrowRight, ArrowUpRight, Code2, Rocket, ShieldCheck, Trophy, Users, Zap } from 'lucide-react';
-import { db } from '@/lib/db';
+import type { Route } from 'next';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Code2,
+  Handshake,
+  MessageSquare,
+  Rocket,
+  ShieldCheck,
+  Sparkles,
+  Trophy,
+  Users,
+} from 'lucide-react';
+import { getHomeOverview } from '@/lib/services/home.service';
+import { formatRelativeDate } from '@/lib/utils';
 import { ProjectCard } from '@/components/project-card';
-const features=[{icon:Code2,title:'Showcase real work',text:'Give your open-source tools, apps and experiments a home where the right collaborators can discover them.'},{icon:Users,title:'Find your launch partner',text:'Connect builders with Pump.fun creators. Set expectations, agree on responsibilities and build together.'},{icon:Trophy,title:'Earn your reputation',text:'Build a track record through verified contributions, completed collaborations and community trust.'}];
-export default async function Home() { let projects:any[]=[]; try { projects=await db.project.findMany({where:{status:'PUBLISHED'},include:{owner:{select:{name:true,username:true}},_count:{select:{votes:true,collaborations:true}}},orderBy:{createdAt:'desc'},take:3}); } catch {} return <><section className="relative isolate overflow-hidden"><div className="grid-bg absolute inset-0 -z-20 opacity-70"/><div className="absolute -right-40 -top-40 -z-10 h-[520px] w-[520px] rounded-full bg-mint/10 blur-[130px]"/><div className="mx-auto grid max-w-7xl gap-12 px-5 pb-24 pt-20 md:grid-cols-[1.1fr_.9fr] md:items-center md:pt-28"><div><div className="mb-7 inline-flex items-center gap-2 rounded-full border border-mint/20 bg-mint/5 px-3 py-1.5 text-xs text-mint"><span className="h-1.5 w-1.5 rounded-full bg-mint"/> THE BUILDER × PUMP CREATOR NETWORK</div><h1 className="max-w-3xl text-5xl font-black leading-[1.04] tracking-tight sm:text-6xl lg:text-7xl">Build technology.<br/><span className="bg-gradient-to-r from-mint to-emerald-300 bg-clip-text text-transparent">Launch culture.</span></h1><p className="mt-7 max-w-xl text-base leading-7 text-muted sm:text-lg">The place where developers meet Pump.fun creators, discover promising projects and turn technology into community-powered launches.</p><div className="mt-9 flex flex-wrap gap-3"><Link href="/projects" className="flex items-center gap-2 rounded-xl bg-mint px-5 py-3 font-semibold text-ink transition hover:bg-emerald-300">Explore projects <ArrowUpRight size={17}/></Link><Link href="/collaborate" className="flex items-center gap-2 rounded-xl border border-line px-5 py-3 font-semibold text-white transition hover:border-mint/40">Find a collaborator <ArrowRight size={17}/></Link></div><div className="mt-12 flex flex-wrap gap-x-8 gap-y-3 text-xs text-muted"><span className="flex items-center gap-2"><ShieldCheck size={15} className="text-mint"/> Community-first</span><span className="flex items-center gap-2"><Zap size={15} className="text-mint"/> Assisted launches</span><span className="flex items-center gap-2"><Code2 size={15} className="text-mint"/> Builder-led</span></div></div><div className="relative"><div className="absolute -inset-5 rounded-[2rem] bg-mint/5 blur-2xl"/><div className="relative rounded-3xl border border-white/10 bg-[#0D1420]/90 p-5 shadow-2xl"><div className="flex items-center justify-between border-b border-white/5 pb-4"><div><p className="text-xs text-muted">PUMPTEK NETWORK</p><p className="mt-1 font-semibold">The collaboration loop</p></div><span className="rounded-full bg-mint/10 px-2.5 py-1 text-[10px] text-mint">OPEN NETWORK</span></div><div className="space-y-3 py-5">{[{n:'01',t:'Developer ships a project',d:'Code · Product · Community',i:Code2},{n:'02',t:'Creator discovers the builder',d:'Explore · Match · Connect',i:Users},{n:'03',t:'Both agree and collaborate',d:'Roles · Terms · Confirmation',i:ShieldCheck},{n:'04',t:'Community follows the launch',d:'Showcase · Track · Celebrate',i:Rocket}].map(x=><div key={x.n} className="flex items-center gap-4 rounded-xl border border-white/5 bg-white/[0.025] p-3"><span className="font-mono text-xs text-mint">{x.n}</span><span className="grid h-9 w-9 place-items-center rounded-lg bg-mint/10 text-mint"><x.i size={17}/></span><div><p className="text-sm font-medium">{x.t}</p><p className="mt-0.5 text-xs text-muted">{x.d}</p></div></div>)}</div><p className="text-center text-[11px] text-muted">No automatic token creation. Every launch is creator-approved.</p></div></div></div></section><section className="mx-auto max-w-7xl px-5 py-14"><div className="mb-8 flex items-end justify-between"><div><p className="text-xs font-semibold uppercase tracking-[.2em] text-mint">Discover the ecosystem</p><h2 className="mt-2 text-3xl font-bold">Projects worth building on</h2><p className="mt-2 text-sm text-muted">Meet the builders shaping what's next.</p></div><Link href="/projects" className="hidden items-center gap-2 text-sm text-mint sm:flex">Explore all <ArrowUpRight size={16}/></Link></div>{projects.length?<div className="grid gap-4 md:grid-cols-3">{projects.map(p=><ProjectCard key={p.id} project={p}/>)}</div>:<div className="rounded-2xl border border-dashed border-line bg-panel/50 p-10 text-center"><Code2 className="mx-auto text-mint" size={28}/><h3 className="mt-3 font-semibold">The first projects start here</h3><p className="mt-2 text-sm text-muted">Connect the database and publish the first community projects.</p><Link href="/login" className="mt-5 inline-flex rounded-lg bg-mint px-4 py-2 text-sm font-semibold text-ink">Become a founding builder</Link></div>}</section><section className="mx-auto max-w-7xl px-5 py-14"><div className="mb-9 max-w-xl"><p className="text-xs font-semibold uppercase tracking-[.2em] text-mint">One network. Shared momentum.</p><h2 className="mt-2 text-3xl font-bold">More than a launchpad.</h2><p className="mt-3 text-sm leading-6 text-muted">PumpTek is built around the people and work behind a project — not just its ticker.</p></div><div className="grid gap-4 md:grid-cols-3">{features.map(f=><div key={f.title} className="rounded-2xl border border-line bg-panel p-6"><f.icon className="text-mint" size={23}/><h3 className="mt-5 text-lg font-semibold">{f.title}</h3><p className="mt-2 text-sm leading-6 text-muted">{f.text}</p></div>)}</div></section></>; }
+import { Badge } from '@/components/ui/badge';
+import { EmptyState, ErrorState } from '@/components/ui/states';
+
+export const dynamic = 'force-dynamic';
+
+export default async function HomePage() {
+  const overview = await getHomeOverview();
+  const showcaseProjects = overview.featuredProjects.length
+    ? overview.featuredProjects
+    : overview.trendingProjects;
+
+  return (
+    <div>
+      {overview.announcements.length > 0 && (
+        <div className="border-b border-mint/20 bg-mint/5 px-4 py-2.5 text-center text-xs text-slate-200">
+          <span className="mr-2 font-semibold text-mint">
+            {overview.announcements[0].title}:
+          </span>
+          <span className="text-muted">{overview.announcements[0].body}</span>
+        </div>
+      )}
+
+      {overview.infraError && (
+        <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+          <ErrorState
+            title="Supabase data service notice"
+            message={overview.infraError}
+          />
+        </div>
+      )}
+
+      {/* Hero Section */}
+      <section className="relative isolate overflow-hidden border-b border-line/60">
+        <div className="grid-bg absolute inset-0 -z-20 opacity-60" />
+        <div className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-mint/10 blur-[130px]" />
+        <div className="absolute -left-40 bottom-0 -z-10 h-[360px] w-[360px] rounded-full bg-indigoAccent/10 blur-[130px]" />
+
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:py-20">
+          <div>
+            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-mint/25 bg-mint/10 px-3 py-1 text-xs font-medium text-mint">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+              WHERE TECHNOLOGY MEETS CRYPTO
+            </div>
+
+            <h1 className="max-w-3xl text-4xl font-black leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
+              Build technology.
+              <br />
+              <span className="bg-gradient-to-r from-mint to-indigoAccent bg-clip-text text-transparent">
+                Launch culture.
+              </span>
+            </h1>
+
+            <p className="mt-5 max-w-xl text-base leading-7 text-muted">
+              PumpTek connects technology developers building real software, AI
+              tools, and open-source infrastructure with Pump.fun creators who
+              bring community growth and launch execution—governed by transparent
+              agreements and earned reputation.
+            </p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link
+                href="/projects"
+                className="inline-flex items-center gap-2 rounded-xl bg-mint px-5 py-3 text-sm font-semibold text-ink transition hover:bg-emerald-300"
+              >
+                Explore projects
+                <ArrowUpRight size={16} />
+              </Link>
+              <Link
+                href="/projects/new"
+                className="inline-flex items-center gap-2 rounded-xl border border-line bg-panel px-5 py-3 text-sm font-semibold text-foreground transition hover:border-mint/50"
+              >
+                Publish a project
+                <ArrowRight size={16} />
+              </Link>
+              <Link
+                href="/creators"
+                className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-3 text-sm font-medium text-muted transition hover:border-indigoAccent/50 hover:text-foreground"
+              >
+                Meet Pump creators
+              </Link>
+            </div>
+
+            {/* Real Database-Backed Ecosystem Metrics */}
+            <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-5">
+              {[
+                { label: 'Projects', value: overview.stats.projectsCount },
+                { label: 'Developers', value: overview.stats.developersCount },
+                { label: 'Creators', value: overview.stats.creatorsCount },
+                {
+                  label: 'Public Collabs',
+                  value: overview.stats.collaborationsCount,
+                },
+                { label: 'Launches', value: overview.stats.launchesCount },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className="rounded-xl border border-line bg-panel/80 px-3.5 py-3"
+                >
+                  <p className="font-mono text-xl font-bold text-foreground">
+                    {stat.value}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted">{stat.label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Collaboration Loop Card */}
+          <div className="rounded-3xl border border-line bg-panel p-6 shadow-card">
+            <div className="flex items-center justify-between border-b border-line pb-4">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-mint">
+                  Collaboration Protocol
+                </p>
+                <p className="mt-1 text-base font-semibold text-foreground">
+                  Structured from proposal to launch
+                </p>
+              </div>
+              <Badge tone="indigo">Non-Custodial</Badge>
+            </div>
+
+            <div className="mt-5 space-y-3">
+              {[
+                {
+                  step: '01',
+                  title: 'Developers ship real technology',
+                  desc: 'Repositories, live demos, tech stacks & roadmaps',
+                  icon: Code2,
+                },
+                {
+                  step: '02',
+                  title: 'Creators propose launch partnerships',
+                  desc: 'Verified wallets, community channels & launch plans',
+                  icon: Users,
+                },
+                {
+                  step: '03',
+                  title: 'Both approve immutable agreement snapshots',
+                  desc: 'Versioned terms, milestones & mutual public consent',
+                  icon: ShieldCheck,
+                },
+                {
+                  step: '04',
+                  title: 'Assisted Pump.fun launch directory',
+                  desc: 'Honest verification tiers with community discussion',
+                  icon: Rocket,
+                },
+              ].map((item) => (
+                <div
+                  key={item.step}
+                  className="flex items-start gap-3.5 rounded-xl border border-line/70 bg-ink/60 p-3.5"
+                >
+                  <span className="mt-0.5 font-mono text-xs font-bold text-mint">
+                    {item.step}
+                  </span>
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-elevated text-mint">
+                    <item.icon size={17} />
+                  </span>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">
+                      {item.title}
+                    </p>
+                    <p className="mt-0.5 text-xs text-muted">{item.desc}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Featured / Trending Projects */}
+      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6">
+        <div className="mb-8 flex items-end justify-between gap-4">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-mint">
+              Marketplace Discovery
+            </p>
+            <h2 className="mt-1.5 text-2xl font-bold sm:text-3xl">
+              Featured & trending projects
+            </h2>
+          </div>
+          <Link
+            href="/projects"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-mint hover:text-emerald-300"
+          >
+            Browse marketplace
+            <ArrowUpRight size={15} />
+          </Link>
+        </div>
+
+        {showcaseProjects.length > 0 ? (
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {showcaseProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} />
+            ))}
+          </div>
+        ) : (
+          <EmptyState
+            icon={Code2}
+            title="No published projects yet"
+            description="Publish the first real software, AI tool, or open-source build to kick off collaborations."
+            action={
+              <Link
+                href="/projects/new"
+                className="rounded-xl bg-mint px-4 py-2 text-sm font-semibold text-ink hover:bg-emerald-300"
+              >
+                Publish first project
+              </Link>
+            }
+          />
+        )}
+      </section>
+
+      {/* Recently Published Projects */}
+      {overview.recentProjects.length > 0 && (
+        <section className="mx-auto max-w-7xl px-4 pb-14 sm:px-6">
+          <div className="mb-6 flex items-end justify-between">
+            <h2 className="text-xl font-bold text-foreground">
+              Recently published
+            </h2>
+            <Link
+              href="/projects?sort=recent"
+              className="text-xs font-medium text-muted hover:text-mint"
+            >
+              View latest →
+            </Link>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {overview.recentProjects.map((project) => (
+              <ProjectCard key={project.id} project={project} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Builders & Creators Directories Preview */}
+      <section className="border-y border-line/70 bg-panel/30 py-14">
+        <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-2">
+          <div>
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Code2 size={18} className="text-mint" />
+                <h2 className="text-xl font-bold">Featured developers</h2>
+              </div>
+              <Link
+                href="/developers"
+                className="text-xs font-medium text-mint hover:underline"
+              >
+                Directory →
+              </Link>
+            </div>
+            {overview.featuredDevelopers.length > 0 ? (
+              <div className="grid gap-3">
+                {overview.featuredDevelopers.map((dev) => (
+                  <Link
+                    key={dev.user_id}
+                    href={
+                      (dev.user?.username
+                        ? `/u/${dev.user.username}`
+                        : '/developers') as Route
+                    }
+                    className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel p-4 hover:border-mint/40"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {dev.user?.display_name ??
+                          dev.user?.username ??
+                          'Developer'}
+                      </p>
+                      <p className="truncate text-xs text-muted">
+                        {dev.headline ?? 'Software & Web3 builder'}
+                      </p>
+                      {dev.tech_stack.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1">
+                          {dev.tech_stack.slice(0, 4).map((t) => (
+                            <span
+                              key={t}
+                              className="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-slate-300"
+                            >
+                              {t}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <Badge tone="mint">{dev.availability_status}</Badge>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={Users}
+                title="Developer directory is open"
+                description="Developers who enable their public builder profile appear here."
+              />
+            )}
+          </div>
+
+          <div>
+            <div className="mb-5 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Sparkles size={18} className="text-indigoAccent" />
+                <h2 className="text-xl font-bold">Featured Pump.fun creators</h2>
+              </div>
+              <Link
+                href="/creators"
+                className="text-xs font-medium text-indigoAccent hover:underline"
+              >
+                Directory →
+              </Link>
+            </div>
+            {overview.featuredCreators.length > 0 ? (
+              <div className="grid gap-3">
+                {overview.featuredCreators.map((creator) => (
+                  <Link
+                    key={creator.user_id}
+                    href={
+                      (creator.user?.username
+                        ? `/u/${creator.user.username}`
+                        : '/creators') as Route
+                    }
+                    className="flex items-center justify-between gap-3 rounded-xl border border-line bg-panel p-4 hover:border-indigoAccent/50"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold text-foreground">
+                        {creator.user?.display_name ??
+                          creator.user?.username ??
+                          'Creator'}
+                      </p>
+                      <p className="truncate text-xs text-muted">
+                        {creator.headline ?? 'Pump.fun launch & community partner'}
+                      </p>
+                      <p className="mt-1.5 text-[11px] text-muted">
+                        {creator.public_launches_count} linked public launches
+                      </p>
+                    </div>
+                    <Badge tone="indigo">{creator.availability_status}</Badge>
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                icon={Handshake}
+                title="Creator directory is open"
+                description="Pump.fun creators seeking real technology partners appear here once onboarded."
+              />
+            )}
+          </div>
+        </div>
+      </section>
+
+      {/* Community Activity & Leaderboard Preview */}
+      <section className="mx-auto grid max-w-7xl gap-8 px-4 py-14 sm:px-6 lg:grid-cols-2">
+        <div>
+          <div className="mb-5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <MessageSquare size={18} className="text-mint" />
+              <h2 className="text-xl font-bold">Latest community activity</h2>
+            </div>
+            <Link
+              href="/community"
+              className="text-xs font-medium text-mint hover:underline"
+            >
+              All discussions →
+            </Link>
+          </div>
+
+          {overview.recentDiscussions.length > 0 ? (
+            <div className="space-y-3">
+              {overview.recentDiscussions.map((disc) => (
+                <Link
+                  key={disc.id}
+                  href={`/community/${disc.id}` as Route}
+                  className="block rounded-xl border border-line bg-panel p-4 hover:border-mint/40"
+                >
+                  <div className="flex items-center justify-between text-xs text-muted">
+                    <Badge tone="default">{disc.category}</Badge>
+                    <span>{formatRelativeDate(disc.created_at)}</span>
+                  </div>
+                  <p className="mt-2 font-semibold text-foreground">
+                    {disc.title}
+                  </p>
+                  <p className="mt-1 text-xs text-muted">
+                    by{' '}
+                    {disc.author?.display_name ??
+                      disc.author?.username ??
+                      'Member'}{' '}
+                    · {disc.comments_count} replies
+                  </p>
+                </Link>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={MessageSquare}
+              title="Start the community conversation"
+              description="Share technical feedback, collaboration insights, or questions with builders and creators."
+            />
+          )}
+        </div>
+
+        <div>
+          <div className="mb-5 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Trophy size={18} className="text-mint" />
+              <h2 className="text-xl font-bold">Reputation leaderboard</h2>
+            </div>
+            <Link
+              href="/leaderboard"
+              className="text-xs font-medium text-mint hover:underline"
+            >
+              Full rankings →
+            </Link>
+          </div>
+
+          {overview.leaderboardPreview.length > 0 ? (
+            <div className="overflow-hidden rounded-2xl border border-line bg-panel">
+              {overview.leaderboardPreview.map((row, idx) => (
+                <div
+                  key={row.user_id}
+                  className="flex items-center justify-between border-b border-line/60 px-4 py-3.5 last:border-0"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="w-6 font-mono text-xs font-bold text-mint">
+                      #{idx + 1}
+                    </span>
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        {row.user?.display_name ??
+                          row.user?.username ??
+                          'Member'}
+                      </p>
+                      <p className="text-[11px] text-muted">
+                        {row.user?.primary_role ?? 'MEMBER'} · Level {row.level}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="font-mono text-sm font-semibold text-mint">
+                    {row.total_reputation} REP
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              icon={Trophy}
+              title="Earned reputation rankings"
+              description="Rankings populate automatically as builders publish projects, finish milestones, and ship collaborations."
+            />
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}

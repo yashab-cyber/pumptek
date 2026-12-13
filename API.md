@@ -1,13 +1,13 @@
 # API.md — PumpTek API Reference & Conventions
 
-> **Implementation status marker:** Endpoints marked **`[Starter Prototype]`** exist in the initial scaffold (targeting legacy Prisma). Endpoints marked **`[Planned]`** are scheduled across Milestones 1–7. This file must stay aligned with actual route handlers in `app/api/`.
+> **Implementation status:** Endpoints marked **`[Implemented]`** exist as verified Next.js App Router handlers under `app/api/`. Routes requiring privileged DB updates outside caller RLS return `503 SERVER_CONFIG_REQUIRED` if `SUPABASE_SERVICE_ROLE_KEY` is not set.
 
 ---
 
 ## 1. API Conventions
 
 - **Authentication:** Cookie-based Supabase Auth SSR session (`@supabase/ssr`). Server handlers verify the caller via `supabase.auth.getUser()`.
-- **Content-Type:** `application/json` (except multipart uploads or signed Supabase Storage direct uploads).
+- **Content-Type:** `application/json` (except `POST /api/uploads/media` which expects `multipart/form-data`).
 - **Success Envelope:**
   ```json
   {
@@ -36,104 +36,109 @@
   - `409` `CONFLICT`
   - `429` `RATE_LIMITED`
   - `500` `INTERNAL_ERROR`
-- **Rate Limits:**
-  - Public reads: 120 req/min per IP.
-  - Auth / Wallet challenge: 10 req/min per IP/user.
-  - Mutations (projects, proposals, messages, comments, votes, reports): 20–30 req/min per user.
+  - `503` `INTERNAL_ERROR` / `SERVER_CONFIG_REQUIRED`
+- **Rate Limits (`lib/security/rate-limit.ts`):**
+  - Enforced per route namespace and IP/user key (e.g., 10–30 req/min on auth/wallet challenges and write mutations).
 
 ---
 
-## 2. Health & System
+## 2. Health, Profiles & Media Uploads
 
-### `GET /api/health` `[Implemented - Basic]`
+### `GET /api/health` `[Implemented]`
 - **Auth:** Public.
-- **Response (`200`):** `{ status: "ok", service: "pumptek", timestamp: string }`
-- **Planned upgrade (Milestone 1):** Include non-sensitive Supabase database reachability check (`503` if degraded).
+- **Response (`200` / `503`):** Returns database connectivity (`supabase`), environment readiness (`env.supabaseUrl`, `env.supabasePublishableKey`, optional capability flags `serviceRoleConfigured`, `githubTokenConfigured`, `solanaRpcConfigured`), and timestamp.
+
+### `GET /api/profiles/me` & `PATCH /api/profiles/me` `[Implemented]`
+- **Auth:** Required. Updates own `users` profile, `developer_profiles`, and/or `creator_profiles`. Privileged columns (`primary_role` to `ADMIN`/`MODERATOR`, `is_verified`, `is_suspended`) are blocked at both Zod/service validation and Postgres triggers.
+
+### `POST /api/uploads/media` `[Implemented]`
+- **Auth:** Required. Accepts `multipart/form-data` (`file`, `bucket` in `avatars | project-media`), validates MIME (`image/png`, `image/jpeg`, `image/webp`) and file size ceilings (2MB avatars / 5MB project media), uploads under `${user.id}/...` in Supabase Storage.
+
+### `GET /api/developers` & `GET /api/creators` `[Implemented]`
+- **Auth:** Public. Supports `q`, `skills`/`tech`, `category`, `experience` (developers), `availability`, `sort`, `page`, `limit` (max 50).
+
+### `POST /api/users/[id]/follow` & `POST/DELETE /api/users/[id]/block` `[Implemented]`
+- **Auth:** Required. Toggles user follow or creates/removes user blocks.
 
 ---
 
 ## 3. Projects API
 
-### `GET /api/projects` `[Starter Prototype -> Milestone 2 Upgrade]`
-- **Auth:** Public (returns only `PUBLIC`, `APPROVED`, non-deleted projects).
-- **Query Params:** `q`, `category`, `tech`, `status`, `availability`, `sort` (`recent | trending | votes | collaborations`), `page`, `limit` (max 50).
-- **Response (`200`):** `{ data: ProjectSummary[], meta: PaginationMeta }`
+### `GET /api/projects` & `POST /api/projects` `[Implemented]`
+- **GET (Public):** Supports `q`, `category`, `tech`, `status`, `availability`, `sort` (`recent | trending | votes | collaborations`), `page`, `limit` (max 50). Returns `PUBLIC`, `APPROVED`, non-deleted projects.
+- **POST (Auth):** Validates payload via Zod (`projectCreateSchema`), creates unique slug and project row with owner derived from `auth.uid()`.
 
-### `POST /api/projects` `[Starter Prototype -> Milestone 2 Upgrade]`
-- **Auth:** Required (`DEVELOPER` or onboarded user).
-- **Body (Zod):** `name`, `tagline`, `description`, `categoryId`, `techStack[]`, `githubUrl?`, `demoUrl?`, `docsUrl?`, `websiteUrl?`, `devStatus`, `visibility`, `collaborationAvailability`, `preferredPartnershipType?`.
-- **Response (`201`):** `{ data: Project }`
+### `GET /api/projects/[id]`, `PATCH /api/projects/[id]`, `DELETE /api/projects/[id]` `[Implemented]`
+- **GET:** Accepts project UUID or slug; public for `PUBLIC`/`UNLISTED` approved projects, owner/staff for drafts or flagged items.
+- **PATCH / DELETE:** Enforces owner (or moderator/admin) authorization; `DELETE` performs soft deletion (`deleted_at`).
 
-### `GET /api/projects/[id]` `[Planned - Milestone 2]`
-- **Auth:** Public for `PUBLIC` projects; owner/admin for `DRAFT`/`UNLISTED`.
+### `POST /api/projects/[id]/vote`, `/bookmark`, `/follow` `[Implemented]`
+- **Auth:** Required. Toggles unique per-account vote (grants 0 XP), bookmark, or follow.
 
-### `PATCH /api/projects/[id]` & `DELETE /api/projects/[id]` `[Planned - Milestone 2]`
-- **Auth:** Project owner (or Admin for moderation). Soft deletes project (`deleted_at`).
+### `POST / PATCH / DELETE /api/projects/[id]/milestones` `[Implemented]`
+- **Auth:** Project owner (verified on server + RLS).
 
-### `POST /api/projects/[id]/vote` `[Planned - Milestone 2]`
-- **Auth:** Required. Toggles or records single vote per `(user_id, project_id)`. **Grants 0 XP.**
-
-### `POST /api/projects/[id]/bookmark` & `POST /api/projects/[id]/follow` `[Planned - Milestone 2]`
-- **Auth:** Required. Toggles bookmark/follow state.
+### `POST /api/projects/[id]/verify-github` `[Implemented]`
+- **Auth:** Project owner. Fetches repository metadata from GitHub REST API (`https://api.github.com/repos/...`) and verifies authenticated user's `github_username` matches repo owner. Updating `github_verified = true` requires `SUPABASE_SERVICE_ROLE_KEY` (returns `503 SERVER_CONFIG_REQUIRED` if unset).
 
 ---
 
-## 4. Profiles & Directories
+## 4. Collaboration Engine
 
-### `GET /api/developers` & `GET /api/creators` `[Planned - Milestone 2]`
-- **Auth:** Public. Supports `q`, `skills`, `tech`, `category`, `availability`, `sort`, `page`, `limit`.
+### `GET /api/collaborations` & `POST /api/collaborations` `[Implemented]`
+- **Auth:** Required. `GET` returns caller's collaborations; `POST` calls `create_collaboration_proposal` RPC to create collaboration, participants, initial proposal, immutable `agreement_versions` v1, and timeline activity.
 
-### `GET /api/profiles/me` & `PATCH /api/profiles/me` `[Planned - Milestone 1]`
-- **Auth:** Required. Updates own profile, developer/creator sub-profiles, and public visibility settings. Never permits editing `role`, `reputation`, or `verified` flags.
+### `GET /api/collaborations/[id]` `[Implemented]`
+- **Auth:** Collaboration participants, staff, or public readers when collaboration is mutually public and approved (`ACCEPTED`/`ACTIVE`/`COMPLETED`).
 
----
+### `POST /api/collaborations/[id]/revisions` `[Implemented]`
+- **Auth:** Participant. Calls `submit_agreement_revision` RPC to append immutable `agreement_versions` `v(N+1)` and clear unapproved state.
 
-## 5. Collaboration Engine
+### `POST /api/collaborations/[id]/approve` `[Implemented]`
+- **Auth:** Participant. Calls `approve_agreement_version` RPC for caller's own slot (`versionId`, optional `note`); transitions to `ACCEPTED` once all required approvers approve that version.
 
-### `GET /api/collaborations` & `POST /api/collaborations` `[Planned - Milestone 3]`
-- **Auth:** Required. Lists collaborations where caller is participant; creates initial proposal + `agreement_versions` v1.
+### `POST /api/collaborations/[id]/consent` `[Implemented]`
+- **Auth:** Participant. Calls `set_collaboration_publication_consent` RPC; collaboration `is_public` becomes `true` only when all required participants consent.
 
-### `GET /api/collaborations/[id]` `[Planned - Milestone 3]`
-- **Auth:** Collaboration participants or Admin only (`403` otherwise).
+### `POST /api/collaborations/[id]/transition` `[Implemented]`
+- **Auth:** Participant (or Moderator/Admin). Calls `transition_collaboration_status` RPC enforcing valid transitions (`ACTIVE`, `COMPLETED`, `REJECTED`, `CANCELLED`, `DISPUTED`).
 
-### `POST /api/collaborations/[id]/revisions` `[Planned - Milestone 3]`
-- **Auth:** Collaboration participant. Creates immutable `agreement_versions` `v(N+1)` and resets prior approvals.
-
-### `POST /api/collaborations/[id]/approve` `[Planned - Milestone 3]`
-- **Auth:** Collaboration participant. Records caller's own approval timestamp on latest `agreement_version`. Transitions to `ACCEPTED` only when all required parties have approved.
-
-### `POST /api/collaborations/[id]/transition` `[Planned - Milestone 3]`
-- **Auth:** Collaboration participant (or Admin for disputes). Valid transitions only: `ACTIVE`, `COMPLETED`, `REJECTED`, `CANCELLED`, `DISPUTED`.
-
-### `POST /api/collaborations/[id]/milestones` & `POST /api/collaborations/[id]/updates` `[Planned - Milestone 3]`
-- **Auth:** Collaboration participants.
+### `POST / PATCH / PUT /api/collaborations/[id]/milestones` & `POST /api/collaborations/[id]/updates` `[Implemented]`
+- **Auth:** Collaboration participants. Manages collaboration milestones and appends timeline updates.
 
 ---
 
-## 6. Wallets & Assisted Launches
+## 5. Wallets & Assisted Launches
 
-### `POST /api/wallets/challenge` `[Planned - Milestone 5]`
-- **Auth:** Required. Body: `{ address: string }`. Issues single-use nonce challenge (5 min TTL).
+### `GET / PATCH / DELETE /api/wallets` `[Implemented]`
+- **Auth:** Required. Lists user's wallets, toggles `is_public` visibility, or removes a wallet.
 
-### `POST /api/wallets/verify` `[Planned - Milestone 5]`
-- **Auth:** Required. Body: `{ address: string, nonce: string, signature: string }`. Verifies Ed25519 signature server-side, marks wallet `WALLET_SIGNED`, consumes nonce.
+### `POST /api/wallets/challenge` `[Implemented]`
+- **Auth:** Required. Body: `{ address: string }`. Issues a single-use server nonce challenge (5 min TTL) stored in `wallet_verifications`.
 
-### `GET /api/launches` & `POST /api/launches` `[Planned - Milestone 5]`
-- **Auth:** `GET` public for approved public launches; `POST` requires authenticated project owner or approved collaboration participant. Validates Solana mint address & `https://pump.fun/...` URL.
+### `POST /api/wallets/verify` `[Implemented]`
+- **Auth:** Required. Body: `{ address, nonce, signature, label?, isPublic? }`. Verifies Ed25519 signature against the exact canonical challenge message; rejects expired/consumed nonces with `409`. Persists `WALLET_SIGNED` status via `SUPABASE_SERVICE_ROLE_KEY` (returns `503 SERVER_CONFIG_REQUIRED` when unset).
 
----
-
-## 7. Community, Messaging, Notifications & Leaderboard
-
-- `GET/POST /api/discussions`, `GET/POST /api/comments`, `POST /api/reactions`, `POST /api/discussions/[id]/vote` `[Planned - Milestone 4]`
-- `GET/POST /api/conversations`, `GET/POST /api/conversations/[id]/messages`, `POST /api/users/[id]/block` `[Planned - Milestone 4]`
-- `GET /api/notifications`, `PATCH /api/notifications/read` `[Planned - Milestone 4]`
-- `GET /api/leaderboard` (`category`, `period=weekly|monthly|all_time`, `page`, `limit`) `[Planned - Milestone 6]`
+### `GET / POST /api/launches` & `GET / PATCH /api/launches/[id]` `[Implemented]`
+- **Auth:** `GET` public for mutually approved public launches (`agreement_confirmed = true`) or participants/owners/staff; `POST`/`PATCH` require project owner or linked collaboration participant, validate Solana mint & `https://pump.fun/...` URL, and restrict status transitions and collaborator confirmation.
 
 ---
 
-## 8. Moderation & Administration
+## 6. Community, Messaging, Notifications & Leaderboard
 
-- `POST /api/reports` `[Planned - Milestone 2/4]` (Authenticated users)
-- `GET /api/admin/reports`, `PATCH /api/admin/reports/[id]` `[Planned - Milestone 7]` (Moderator/Admin only)
-- `POST /api/admin/users/[id]/suspend`, `PATCH /api/admin/users/[id]/role`, `POST /api/admin/reputation/rollback`, `GET /api/admin/audit-logs` `[Planned - Milestone 7]` (Admin only; all actions logged to `audit_logs`)
+- `GET / POST /api/discussions`, `POST /api/discussions/[id]/vote`, `POST /api/discussions/[id]/bookmark` `[Implemented]`
+- `POST /api/comments`, `POST /api/reactions` `[Implemented]`
+- `GET / POST /api/conversations`, `GET / POST /api/conversations/[id]/messages` `[Implemented]`
+- `GET / PATCH /api/notifications` (`PATCH` marks notification IDs or all read) `[Implemented]`
+- `GET /api/leaderboard` (`category`, `period=weekly|monthly|all_time`, `page`, `limit`) `[Implemented]`
+
+---
+
+## 7. Moderation & Administration
+
+- `POST /api/reports` `[Implemented]` (Authenticated users)
+- `GET / PATCH /api/admin/reports` `[Implemented]` (Moderator/Admin; calls `admin_resolve_report` RPC + writes audit log)
+- `PATCH /api/admin/users` `[Implemented]` (Admin; verify/suspend/role updates + audit log)
+- `PATCH /api/admin/projects` `[Implemented]` (Moderator/Admin; featured curation & moderation status + audit log)
+- `POST /api/admin/announcements` `[Implemented]` (Admin; create platform banner announcements + audit log)
+- `POST /api/admin/reputation/rollback` `[Implemented]` (Admin; calls `admin_rollback_reputation_event` RPC with reason + audit log)

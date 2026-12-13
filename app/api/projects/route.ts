@@ -1,8 +1,83 @@
-import { NextResponse } from 'next/server';
-import { z } from 'zod';
-import { auth } from '@/auth';
-import { db } from '@/lib/db';
-const projectSchema=z.object({name:z.string().trim().min(2).max(90),tagline:z.string().trim().min(10).max(180),description:z.string().trim().min(30).max(10000),category:z.string().trim().min(2).max(60).default('Developer Tools'),techStack:z.array(z.string().trim().min(1).max(30)).max(12).default([]),githubUrl:z.string().url().optional().or(z.literal('')),demoUrl:z.string().url().optional().or(z.literal('')),lookingForPartner:z.boolean().default(true)});
-function slugify(s:string){return s.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/(^-|-$)/g,'').slice(0,65)+'-'+Math.random().toString(36).slice(2,7)}
-export async function GET(request:Request){const {searchParams}=new URL(request.url);const q=searchParams.get('q')?.trim();const category=searchParams.get('category');const projects=await db.project.findMany({where:{status:'PUBLISHED',...(category?{category}:{}),...(q?{OR:[{name:{contains:q,mode:'insensitive'}},{tagline:{contains:q,mode:'insensitive'}},{description:{contains:q,mode:'insensitive'}}]}:{})},include:{owner:{select:{name:true,username:true}},_count:{select:{votes:true,collaborations:true}}},orderBy:{createdAt:'desc'},take:60});return NextResponse.json({data:projects});}
-export async function POST(request:Request){const session=await auth();const userId=(session?.user as {id?:string}|undefined)?.id;if(!userId)return NextResponse.json({error:'Authentication required'}, {status:401});const parsed=projectSchema.safeParse(await request.json().catch(()=>null));if(!parsed.success)return NextResponse.json({error:'Invalid project data',issues:parsed.error.flatten()}, {status:400});const data=parsed.data;const project=await db.project.create({data:{...data,githubUrl:data.githubUrl||null,demoUrl:data.demoUrl||null,slug:slugify(data.name),ownerId:userId,status:'PUBLISHED'},select:{id:true,slug:true,name:true,createdAt:true}});await db.activity.create({data:{userId,type:'PROJECT_PUBLISHED',points:10,metadata:{projectId:project.id}}});return NextResponse.json({data:project}, {status:201});}
+import { apiError, apiSuccess } from '@/lib/security/api-response';
+import { requireApiActor } from '@/lib/security/auth';
+import { enforceRateLimit } from '@/lib/security/rate-limit';
+import {
+  createProject,
+  searchProjects,
+} from '@/lib/services/projects.service';
+import {
+  projectMutationSchema,
+  projectQuerySchema,
+} from '@/lib/validation/projects';
+
+export async function GET(request: Request) {
+  const limited = enforceRateLimit(request, 'projects:list', null, 120, 60_000);
+  if (limited) return limited;
+
+  const { searchParams } = new URL(request.url);
+  const parsed = projectQuerySchema.safeParse({
+    q: searchParams.get('q') ?? undefined,
+    category: searchParams.get('category') ?? undefined,
+    tech: searchParams.get('tech') ?? undefined,
+    devStatus: searchParams.get('devStatus') ?? undefined,
+    availability: searchParams.get('availability') ?? undefined,
+    sort: searchParams.get('sort') ?? undefined,
+    page: searchParams.get('page') ?? undefined,
+    limit: searchParams.get('limit') ?? undefined,
+  });
+
+  if (!parsed.success) {
+    return apiError(
+      'Invalid query parameters.',
+      'VALIDATION_ERROR',
+      400,
+      parsed.error.flatten()
+    );
+  }
+
+  try {
+    const { items, total } = await searchProjects(parsed.data);
+    return apiSuccess(items, {
+      page: parsed.data.page,
+      limit: parsed.data.limit,
+      total,
+      hasMore: parsed.data.page * parsed.data.limit < total,
+    });
+  } catch (err) {
+    console.error('[api/projects GET]', err);
+    return apiError('Failed to search projects.', 'INTERNAL_ERROR', 500);
+  }
+}
+
+export async function POST(request: Request) {
+  const { actor, errorResponse } = await requireApiActor();
+  if (errorResponse || !actor) return errorResponse;
+
+  const limited = enforceRateLimit(
+    request,
+    'projects:create',
+    actor.authUser.id,
+    10,
+    300_000
+  );
+  if (limited) return limited;
+
+  const body = await request.json().catch(() => null);
+  const parsed = projectMutationSchema.safeParse(body);
+  if (!parsed.success) {
+    return apiError(
+      'Invalid project payload.',
+      'VALIDATION_ERROR',
+      400,
+      parsed.error.flatten()
+    );
+  }
+
+  try {
+    const project = await createProject(actor.authUser.id, parsed.data);
+    return apiSuccess(project, undefined, 201);
+  } catch (err) {
+    console.error('[api/projects POST]', err);
+    return apiError('Failed to create project.', 'INTERNAL_ERROR', 500);
+  }
+}
