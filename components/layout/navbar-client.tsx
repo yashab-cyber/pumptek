@@ -126,12 +126,12 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
 
   return (
     <header className="sticky top-0 z-50 border-b border-line/70 bg-ink/90 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-        <div className="flex items-center gap-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 xl:gap-4">
+        <div className="flex min-w-0 items-center gap-3 xl:gap-6">
           <Brand />
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-1 lg:flex"
+            className="hidden items-center gap-0.5 lg:flex xl:gap-1"
           >
             {NAV_ITEMS.map(({ href, label }) => {
               const active =
@@ -141,7 +141,7 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
                   key={href}
                   href={href}
                   className={cn(
-                    'rounded-lg px-3 py-1.5 text-sm transition',
+                    'whitespace-nowrap rounded-lg px-2 py-1.5 text-[13px] transition xl:px-3 xl:text-sm',
                     active
                       ? 'bg-elevated font-medium text-mint'
                       : 'text-muted hover:bg-white/5 hover:text-foreground'
@@ -154,33 +154,33 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
           </nav>
         </div>
 
-        <div className="hidden items-center gap-2.5 lg:flex">
+        <div className="hidden shrink-0 items-center gap-1.5 lg:flex xl:gap-2.5">
           {user ? (
             <>
               <Link
                 href="/projects/new"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-mint px-3.5 py-2 text-xs font-semibold text-ink transition hover:bg-emerald-300"
+                className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl bg-mint px-2.5 py-2 text-xs font-semibold text-ink transition hover:bg-emerald-300 xl:px-3.5"
               >
                 <Plus size={14} />
                 New Project
               </Link>
               <Link
                 href="/collaborations"
-                className="rounded-lg px-2.5 py-2 text-xs font-medium text-muted hover:bg-white/5 hover:text-foreground"
+                className="hidden whitespace-nowrap rounded-lg px-2.5 py-2 text-xs font-medium text-muted hover:bg-white/5 hover:text-foreground xl:inline-flex"
               >
                 Collabs
               </Link>
               <Link
                 href="/messages"
                 aria-label="Messages"
-                className="rounded-lg p-2 text-muted transition hover:bg-white/5 hover:text-foreground"
+                className="rounded-lg p-1.5 text-muted transition hover:bg-white/5 hover:text-foreground xl:p-2"
               >
                 <MessageSquare size={18} />
               </Link>
               <Link
                 href="/notifications"
                 aria-label="Notifications"
-                className="relative rounded-lg p-2 text-muted transition hover:bg-white/5 hover:text-foreground"
+                className="relative rounded-lg p-1.5 text-muted transition hover:bg-white/5 hover:text-foreground xl:p-2"
               >
                 <Bell size={18} />
                 {unreadCount > 0 && (
@@ -192,7 +192,7 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
               {user.isModeratorOrAdmin && (
                 <Link
                   href="/admin"
-                  className="inline-flex items-center gap-1 rounded-lg border border-indigoAccent/30 bg-indigoAccent/10 px-2.5 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigoAccent/20"
+                  className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-lg border border-indigoAccent/30 bg-indigoAccent/10 px-2 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigoAccent/20 xl:px-2.5"
                 >
                   <Shield size={13} />
                   Admin
@@ -200,10 +200,10 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
               )}
               <Link
                 href="/dashboard"
-                className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-medium text-foreground hover:border-mint/50"
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-panel px-2.5 py-1.5 text-xs font-medium text-foreground hover:border-mint/50 xl:px-3"
               >
-                <LayoutDashboard size={14} className="text-mint" />
-                <span className="max-w-[110px] truncate">
+                <LayoutDashboard size={14} className="shrink-0 text-mint" />
+                <span className="max-w-[88px] truncate xl:max-w-[110px]">
                   {user.displayName ?? user.username ?? 'Dashboard'}
                 </span>
               </Link>
@@ -212,7 +212,7 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
                 onClick={handleSignOut}
                 disabled={signingOut}
                 aria-label="Sign out"
-                className="rounded-lg border border-line p-2 text-muted transition hover:border-rose-500/40 hover:text-rose-300"
+                className="shrink-0 rounded-lg border border-line p-1.5 text-muted transition hover:border-rose-500/40 hover:text-rose-300 xl:p-2"
               >
                 <LogOut size={16} />
               </button>
@@ -221,13 +221,13 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
             <>
               <Link
                 href="/login"
-                className="rounded-xl border border-line px-3.5 py-2 text-sm font-medium text-foreground transition hover:border-mint/50"
+                className="whitespace-nowrap rounded-xl border border-line px-3 py-1.5 text-xs font-medium text-foreground transition hover:border-mint/50 xl:px-3.5 xl:py-2 xl:text-sm"
               >
                 Sign in
               </Link>
               <Link
                 href="/register"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-mint px-4 py-2 text-sm font-semibold text-ink transition hover:bg-emerald-300"
+                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-mint px-3 py-1.5 text-xs font-semibold text-ink transition hover:bg-emerald-300 xl:px-4 xl:py-2 xl:text-sm"
               >
                 Join PumpTek
                 <ArrowUpRight size={15} />

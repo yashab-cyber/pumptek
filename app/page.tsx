@@ -72,49 +72,52 @@ export default async function HomePage() {
         <div className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-mint/10 blur-[130px]" />
         <div className="absolute -left-40 bottom-0 -z-10 h-[360px] w-[360px] rounded-full bg-indigoAccent/10 blur-[130px]" />
 
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:py-16">
-          <div>
-            <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-              <div className="min-w-0">
-                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-mint/25 bg-mint/10 px-3 py-1 text-xs font-medium text-mint">
-                  <span className="h-1.5 w-1.5 rounded-full bg-mint" />
-                  WHERE TECHNOLOGY MEETS CRYPTO
-                </div>
-
-                <h1 className="max-w-3xl text-4xl font-black leading-[1.06] tracking-tight sm:text-5xl lg:text-[2.65rem] xl:text-[3.3rem]">
-                  Build technology.
-                  <br />
-                  <span className="bg-gradient-to-r from-mint to-indigoAccent bg-clip-text text-transparent">
-                    Launch culture.
-                  </span>
-                </h1>
-              </div>
-
-              <div className="relative mx-auto w-32 shrink-0 sm:mx-0 sm:w-40 lg:w-36 xl:w-48">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-3 -z-10 rounded-full bg-mint/15 blur-2xl"
-                />
-                <Image
-                  src="/images/file_0000000027bc82088ee75c3deb68ff5b.png"
-                  alt="PumpTek mascot coding on a laptop"
-                  width={1331}
-                  height={1181}
-                  sizes="(max-width: 640px) 128px, (max-width: 1024px) 160px, (max-width: 1280px) 144px, 192px"
-                  priority
-                  className="h-auto w-full select-none drop-shadow-[0_12px_28px_rgba(66,230,192,0.20)]"
-                />
-              </div>
+        <div className="mx-auto grid max-w-7xl grid-cols-1 px-4 py-10 sm:px-6 sm:py-12 lg:grid-cols-[1.06fr_0.94fr] lg:grid-rows-[auto_1fr] lg:gap-x-10 lg:py-16 xl:gap-x-12">
+          {/* 1. Tagline & Main Headline */}
+          <div className="min-w-0 lg:col-start-1 lg:row-start-1 lg:self-start">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-mint/25 bg-mint/10 px-3 py-1 text-xs font-medium text-mint">
+              <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+              WHERE TECHNOLOGY MEETS CRYPTO
             </div>
 
-            <p className="mt-5 max-w-xl text-base leading-7 text-muted">
+            <h1 className="max-w-3xl text-4xl font-black leading-[1.06] tracking-tight sm:text-5xl xl:text-6xl">
+              Build technology.
+              <br />
+              <span className="bg-gradient-to-r from-mint to-indigoAccent bg-clip-text text-transparent">
+                Launch culture.
+              </span>
+            </h1>
+          </div>
+
+          {/* 2. PumpTek Mascot (mobile: after headline / before description; desktop: large right column) */}
+          <div className="my-5 flex w-full justify-center sm:my-7 lg:col-start-2 lg:row-start-1 lg:row-span-2 lg:my-0 lg:items-center lg:self-center">
+            <div className="relative flex w-[74%] max-w-[300px] items-center justify-center sm:w-[70%] sm:max-w-[490px] lg:w-[96%] lg:max-w-[520px]">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-4 -z-10 rounded-full bg-mint/15 blur-3xl"
+              />
+              <Image
+                src="/images/file_0000000027bc82088ee75c3deb68ff5b.png"
+                alt="PumpTek mascot coding on a laptop"
+                width={1331}
+                height={1181}
+                sizes="(max-width: 640px) 74vw, (max-width: 1024px) 490px, 520px"
+                priority
+                className="h-auto w-full select-none drop-shadow-[0_16px_36px_rgba(66,230,192,0.22)]"
+              />
+            </div>
+          </div>
+
+          {/* 3. Description, CTAs & Real Database-Backed Ecosystem Metrics */}
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:self-start">
+            <p className="max-w-xl text-base leading-7 text-muted lg:mt-5">
               PumpTek connects technology developers building real software, AI
               tools, and open-source infrastructure with Pump.fun creators who
               bring community growth and launch execution—governed by transparent
               agreements and earned reputation.
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="mt-6 flex flex-wrap gap-3 sm:mt-7">
               <Link
                 href="/projects"
                 className="inline-flex items-center gap-2 rounded-xl bg-mint px-5 py-3 text-sm font-semibold text-ink transition hover:bg-emerald-300"
@@ -138,7 +141,7 @@ export default async function HomePage() {
             </div>
 
             {/* Real Database-Backed Ecosystem Metrics */}
-            <div className="mt-10 grid grid-cols-2 gap-3 sm:grid-cols-5">
+            <div className="mt-9 grid grid-cols-2 gap-3 sm:grid-cols-5">
               {[
                 { label: 'Projects', value: overview.stats.projectsCount },
                 { label: 'Developers', value: overview.stats.developersCount },
@@ -151,7 +154,7 @@ export default async function HomePage() {
               ].map((stat) => (
                 <div
                   key={stat.label}
-                  className="rounded-xl border border-line bg-panel/80 px-3.5 py-3"
+                  className="rounded-xl border border-line bg-panel/80 px-3 py-3"
                 >
                   <p className="font-mono text-xl font-bold text-foreground">
                     {stat.value}
@@ -161,67 +164,69 @@ export default async function HomePage() {
               ))}
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Collaboration Loop Card */}
-          <div className="rounded-3xl border border-line bg-panel p-6 shadow-card">
-            <div className="flex items-center justify-between border-b border-line pb-4">
-              <div>
-                <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-mint">
-                  Collaboration Protocol
-                </p>
-                <p className="mt-1 text-base font-semibold text-foreground">
-                  Structured from proposal to launch
-                </p>
-              </div>
-              <Badge tone="indigo">Non-Custodial</Badge>
+      {/* Collaboration Protocol Band */}
+      <section className="border-b border-line/60 bg-panel/30">
+        <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-mint">
+                Collaboration Protocol
+              </p>
+              <h2 className="mt-1 text-lg font-semibold text-foreground sm:text-xl">
+                Structured from proposal to launch
+              </h2>
             </div>
+            <Badge tone="indigo">Non-Custodial</Badge>
+          </div>
 
-            <div className="mt-5 space-y-3">
-              {[
-                {
-                  step: '01',
-                  title: 'Developers ship real technology',
-                  desc: 'Repositories, live demos, tech stacks & roadmaps',
-                  icon: Code2,
-                },
-                {
-                  step: '02',
-                  title: 'Creators propose launch partnerships',
-                  desc: 'Verified wallets, community channels & launch plans',
-                  icon: Users,
-                },
-                {
-                  step: '03',
-                  title: 'Both approve immutable agreement snapshots',
-                  desc: 'Versioned terms, milestones & mutual public consent',
-                  icon: ShieldCheck,
-                },
-                {
-                  step: '04',
-                  title: 'Assisted Pump.fun launch directory',
-                  desc: 'Honest verification tiers with community discussion',
-                  icon: Rocket,
-                },
-              ].map((item) => (
-                <div
-                  key={item.step}
-                  className="flex items-start gap-3.5 rounded-xl border border-line/70 bg-ink/60 p-3.5"
-                >
-                  <span className="mt-0.5 font-mono text-xs font-bold text-mint">
-                    {item.step}
-                  </span>
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-elevated text-mint">
-                    <item.icon size={17} />
-                  </span>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">
-                      {item.title}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">{item.desc}</p>
-                  </div>
+          <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+            {[
+              {
+                step: '01',
+                title: 'Developers ship real technology',
+                desc: 'Repositories, live demos, tech stacks & roadmaps',
+                icon: Code2,
+              },
+              {
+                step: '02',
+                title: 'Creators propose launch partnerships',
+                desc: 'Verified wallets, community channels & launch plans',
+                icon: Users,
+              },
+              {
+                step: '03',
+                title: 'Both approve immutable agreement snapshots',
+                desc: 'Versioned terms, milestones & mutual public consent',
+                icon: ShieldCheck,
+              },
+              {
+                step: '04',
+                title: 'Assisted Pump.fun launch directory',
+                desc: 'Honest verification tiers with community discussion',
+                icon: Rocket,
+              },
+            ].map((item) => (
+              <div
+                key={item.step}
+                className="flex items-start gap-3.5 rounded-xl border border-line/70 bg-panel/90 p-4 shadow-card"
+              >
+                <span className="mt-0.5 font-mono text-xs font-bold text-mint">
+                  {item.step}
+                </span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-elevated text-mint">
+                  <item.icon size={17} />
+                </span>
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {item.title}
+                  </p>
+                  <p className="mt-0.5 text-xs text-muted">{item.desc}</p>
                 </div>
-              ))}
-            </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>

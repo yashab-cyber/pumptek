@@ -4,6 +4,17 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.5.4-hero-mascot-responsive-fix] - 2026-12-14
+
+### Fixed
+- **Homepage Hero Mascot Responsive Composition ([app/page.tsx](./app/page.tsx)):**
+  - Restructured the Hero grid using single-DOM responsive CSS Grid placement (`lg:grid-cols-[1.06fr_0.94fr] lg:grid-rows-[auto_1fr]`) so on desktop (`1024px` / `1440px`+) the PumpTek coding mascot prominently fills `93–96%` of the right hero column centered vertically and horizontally alongside the headline, description, CTAs, and metrics, while relocating the 4-step `Collaboration Protocol` strip into a dedicated full-width band immediately below the hero.
+  - Ordered mobile/tablet layout cleanly as Tagline -> Main Headline -> Centered Mascot (`68–74%` container width preserving natural `1331:1181` aspect ratio) -> Description -> CTAs -> Statistics.
+- **1024px Navbar Overflow Fix ([navbar-client.tsx](./components/layout/navbar-client.tsx)):**
+  - Tightened `lg:` horizontal gap/padding and added `whitespace-nowrap` on navigation links and CTA buttons so all header controls fit inside `1024px` without clipping or horizontal scroll overflow.
+
+---
+
 ## [0.5.3-hero-mascot] - 2026-12-14
 
 ### Added
