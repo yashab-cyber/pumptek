@@ -49,6 +49,7 @@ erDiagram
   CONVERSATIONS ||--o{ MESSAGES : "messages"
   USERS ||--o{ NOTIFICATIONS : "receives"
   USERS ||--o{ REPUTATION_EVENTS : "ledger"
+  USERS ||--o{ REFERRALS : "refers / joined via"
   USERS ||--|| REPUTATION_SCORES : "summary"
   ACHIEVEMENTS ||--o{ USER_ACHIEVEMENTS : "earned"
   USERS ||--o{ USER_ACHIEVEMENTS : "holds"
@@ -72,6 +73,7 @@ erDiagram
 12. `20261214001200_fix_comment_notify_record_vars.sql` — Replaced conditionally unassigned PL/pgSQL record checks in `private.handle_comment_notify()` with explicit scalar variables and branch guards.
 13. `20261214001300_message_attachments.sql` — Added `attachment_url` + `attachment_type` columns & check constraint on `public.messages`, `private.try_parse_uuid()` helper, and private `attachments` Supabase Storage bucket (`public: false`, 5 MB, PNG/JPEG/WebP/GIF) with conversation-scoped participant RLS.
 14. `20261214001400_notifications_delete_policy.sql` — Added `notifications_delete_own` DELETE RLS policy (`auth.uid() = user_id`) and `REPLICA IDENTITY FULL` on `public.notifications` for Realtime deletion syncing.
+15. `20261215001500_follower_xp_and_referrals.sql` — Added `referral_code` (server-generated, guarded) and `referred_by_user_id` on `public.users`, `public.referrals` tracking table with participant/staff SELECT-only RLS, `follows_a_reputation_award` trigger (+1 REP / +1 XP once per unique active follower + backfill), seeded `network-builder` & `referral-connector` achievements, `handle_new_user()` + `on_auth_user_confirmed` referral attribution/completion triggers, and `public.claim_referral(p_referral_code)` SECURITY DEFINER RPC awarding +5 REP / +5 XP and user notifications upon verified signup.
 
 ---
 
@@ -92,7 +94,7 @@ erDiagram
 
 ## 5. Advisor Status Notes
 
-- **Security Advisors (`get_advisors`):** Zero `ERROR` findings. Only informational/expected `WARN` notices for Supabase's `public.rls_auto_enable()` helper and the 7 intentional authenticated `SECURITY DEFINER` RPCs (`create_collaboration_proposal`, `submit_agreement_revision`, `approve_agreement_version`, `set_collaboration_publication_consent`, `transition_collaboration_status`, `get_or_create_direct_conversation`, `admin_rollback_reputation_event`).
+- **Security Advisors (`get_advisors`):** Zero `ERROR` findings. Only informational/expected `WARN` notices for Supabase's `public.rls_auto_enable()` helper and the 8 intentional authenticated `SECURITY DEFINER` RPCs (`create_collaboration_proposal`, `submit_agreement_revision`, `approve_agreement_version`, `set_collaboration_publication_consent`, `transition_collaboration_status`, `get_or_create_direct_conversation`, `admin_rollback_reputation_event`, `claim_referral`).
 - **Performance Advisors (`get_advisors`):** All foreign keys covered. Five non-blocking `multiple_permissive_policies` warnings remain on `project_categories`, `project_milestones`, `collaboration_milestones`, `feature_flags`, and `platform_announcements` where `FOR ALL` admin/owner policies overlap `FOR SELECT` policies (left additive because non-interactive MCP disallows `DROP POLICY`; can optionally be split into `FOR INSERT`/`UPDATE`/`DELETE` policies in Supabase Studio SQL Editor).
 
 ---

@@ -5,6 +5,7 @@ import {
   getOwnFullProfile,
   updateOwnProfile,
 } from '@/lib/services/profiles.service';
+import { claimReferralForUser } from '@/lib/services/referrals.service';
 import { profileUpdateSchema } from '@/lib/validation/profiles';
 
 export async function GET() {
@@ -45,6 +46,10 @@ export async function PATCH(request: Request) {
   }
 
   try {
+    if (parsed.data.referralCode) {
+      // Claim before updateOwnProfile flips onboarding_completed = true
+      await claimReferralForUser(parsed.data.referralCode);
+    }
     const result = await updateOwnProfile(actor.authUser.id, parsed.data);
     return apiSuccess(result);
   } catch (err) {

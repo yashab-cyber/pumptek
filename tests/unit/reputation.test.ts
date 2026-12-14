@@ -13,10 +13,24 @@ describe('Reputation Policy & Level Math', () => {
     expect(calculateLevelFromXp(400)).toBe(5);
   });
 
+  it('grants +1 XP per unique follower and +5 XP per verified referral', () => {
+    const followerRule = REPUTATION_RULES.events.find(
+      (e) => e.eventType === 'FOLLOWER_GAINED'
+    );
+    const referralRule = REPUTATION_RULES.events.find(
+      (e) => e.eventType === 'REFERRAL_COMPLETED'
+    );
+
+    expect(followerRule?.points).toBe(1);
+    expect(followerRule?.xp).toBe(1);
+    expect(referralRule?.points).toBe(5);
+    expect(referralRule?.xp).toBe(5);
+  });
+
   it('does not include vote-farming or token volume in reputation rules', () => {
     const eventTypes = REPUTATION_RULES.events.map((e) => e.eventType);
     expect(eventTypes).not.toContain('PROJECT_VOTE');
     expect(eventTypes).not.toContain('TOKEN_VOLUME');
-    expect(REPUTATION_RULES.excluded.length).toBeGreaterThanOrEqual(3);
+    expect(REPUTATION_RULES.excluded.length).toBeGreaterThanOrEqual(4);
   });
 });

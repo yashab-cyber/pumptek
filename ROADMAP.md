@@ -33,7 +33,7 @@
 - **Assisted Launch Directory:** `/launches`, `/launches/new`, `/launches/[id]`, `/api/launches`, `/api/launches/[id]` enforcing Solana mint validation, `https://pump.fun/...` URL check, collaborator confirmation gates, and explicit provenance tiers (`USER_SUBMITTED`, `WALLET_SIGNED`, `ONCHAIN_VERIFIED`, `EXTERNAL_INTEGRATION`).
 
 ### Milestone 6 — Global Leaderboard & Reputation
-- **Idempotent Reputation Ledger:** Append-only `reputation_events`, `reputation_scores`, seeded `achievements`, DB triggers (`rep_on_project_publish`, `rep_on_collaboration_complete`, `rep_on_collab_milestone_complete`, `rep_on_discussion_insert`, `rep_on_comment_insert`), daily caps, and `admin_rollback_reputation_event` RPC.
+- **Idempotent Reputation Ledger & Referral Program:** Append-only `reputation_events`, `reputation_scores`, `referrals`, seeded `achievements` (including `network-builder` and `referral-connector`), DB triggers (`rep_on_project_publish`, `rep_on_collaboration_complete`, `rep_on_collab_milestone_complete`, `rep_on_discussion_insert`, `rep_on_comment_insert`, `rep_on_user_follow` +1 XP, `handle_auth_user_confirmed` +5 XP), `/r/[code]` + `/api/referrals/*` endpoints, `claim_referral` RPC, `/dashboard?tab=referrals`, daily caps, and `admin_rollback_reputation_event` RPC.
 - **Global Leaderboard:** `/leaderboard` and `GET /api/leaderboard` supporting 7 categories across Weekly, Monthly, and All-Time windows with ranking explanations.
 
 ### Milestone 7 — Administration & Hardening *(In Progress)*

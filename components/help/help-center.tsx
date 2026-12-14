@@ -146,9 +146,18 @@ const FAQS: FaqItem[] = [
     category: 'Reputation',
     question: 'How are Reputation Points, XP, and Leaderboard rankings earned?',
     answer:
-      'XP and reputation come strictly from verifiable contributions tracked in the idempotent reputation_events ledger—shipping public projects, completing collaborations and milestones, and posting discussions or comments within daily anti-spam caps. Project upvotes grant 0 XP, and token volume or price never affects reputation.',
+      'XP and reputation come strictly from verifiable contributions tracked in the idempotent reputation_events ledger—shipping public projects, completing collaborations and milestones, gaining unique profile followers (+1 XP per follower), referring new verified members (+5 XP per successful referral), and posting discussions or comments within daily anti-spam caps. Project upvotes grant 0 XP, and token volume or price never affects reputation.',
     actionHref: '/leaderboard',
     actionLabel: 'Explore Leaderboard',
+  },
+  {
+    id: 'followers-referrals-xp',
+    category: 'Reputation',
+    question: 'How do follower XP (+1 XP) and referral rewards (+5 XP) work?',
+    answer:
+      'Whenever a new active user follows your PumpTek profile, you earn +1 XP / REP once per unique follower (unfollowing and re-following does not farm duplicate XP). From your Dashboard Referrals tab, share your unique referral link (/register?ref=...). When a new member signs up with your code and completes email or OAuth verification, you earn +5 XP / REP per verified referral. Self-referrals and already-registered accounts are blocked automatically.',
+    actionHref: '/dashboard',
+    actionLabel: 'Open Referral Dashboard',
   },
   {
     id: 'blocking-reporting',

@@ -87,17 +87,20 @@ PumpTek never labels self-submitted text as verified:
 | `ONCHAIN_VERIFIED` | Independently verified via read-only Solana RPC state (supported architecture boundary via `SOLANA_RPC_URL`). |
 | `EXTERNAL_INTEGRATION` | Reserved for verified external metadata feeds without reverse-engineering private endpoints. |
 
-### Earned Reputation Ledger (`v1`)
+### Earned Reputation Ledger (`v1.1`)
 
 | Contribution Event | Points / XP | Daily / Scope Limit |
 | --- | --- | --- |
 | `PROJECT_PUBLISHED` | `+25 XP` | Once per published public project |
 | `COLLABORATION_COMPLETED` | `+50 XP` | Once per required participant per completed collaboration |
 | `MILESTONE_COMPLETED` | `+15 XP` | Once per completed collaboration milestone |
+| `REFERRAL_COMPLETED` | `+5 XP` | Once per verified joined referral |
 | `DISCUSSION_PUBLISHED` | `+5 XP` | Capped at `3` per day |
 | `COMMENT_PUBLISHED` | `+2 XP` | Capped at `5` per day |
+| `FOLLOWER_GAINED` | `+1 XP` | Once per unique follower |
 
 - **Project upvotes earn `0 XP`.** Token volume, market cap, and paid actions **never** inflate reputation.
+- Self-referrals, unverified signups, existing accounts, and follow/unfollow toggles **do not** award duplicate XP.
 - Administrators can reverse abusive scores via `admin_rollback_reputation_event` with immutable `audit_logs`.
 
 ---
@@ -182,7 +185,7 @@ npm run build        # Production build check
 ## Current Status & Roadmap
 
 - **Live Deployment:** Running at **[pumptek-rouge.vercel.app](https://pumptek-rouge.vercel.app)** (`GET /api/health` returning `200 OK` connected to Supabase).
-- **Milestones 1–6 & Core Milestone 7:** Implemented and verified (`tsc`, `eslint`, `vitest` `6/6` files / `19/19` tests, `next build`).
+- **Milestones 1–6 & Core Milestone 7:** Implemented and verified (`tsc`, `eslint`, `vitest` `10/10` files / `39/39` tests, `next build`).
 - **Remaining / Optional (`PT-026` & Milestone 8):** Tracked transparently in [OPTIONAL.md](./OPTIONAL.md), [TASKS.md](./TASKS.md), and [ROADMAP.md](./ROADMAP.md).
 
 ---

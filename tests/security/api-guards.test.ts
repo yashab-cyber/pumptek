@@ -347,4 +347,88 @@ describe('API Security & Authorization Guards', () => {
     );
     expect(emptyPayloadRes.status).toBe(400);
   });
+
+  it('enforces auth, validation, self-follow & self-referral guards on follow and referral routes', async () => {
+    const { GET: getReferrals } = await import('@/app/api/referrals/route');
+    const { POST: claimReferral } = await import(
+      '@/app/api/referrals/claim/route'
+    );
+    const { POST: toggleFollow } = await import(
+      '@/app/api/users/[id]/follow/route'
+    );
+
+    expect((await getReferrals()).status).toBe(401);
+    expect(
+      (
+        await claimReferral(
+          new Request('http://localhost/api/referrals/claim', {
+            method: 'POST',
+            body: JSON.stringify({ code: 'pt-abcd1234' }),
+          })
+        )
+      ).status
+    ).toBe(401);
+    expect(
+      (
+        await toggleFollow(
+          new Request(
+            'http://localhost/api/users/11111111-1111-4111-8111-111111111111/follow',
+            { method: 'POST' }
+          ),
+          {
+            params: Promise.resolve({
+              id: '11111111-1111-4111-8111-111111111111',
+            }),
+          }
+        )
+      ).status
+    ).toBe(401);
+
+    mockRequireApiActor.mockResolvedValue({
+      actor: {
+        authUser: { id: '22222222-2222-4222-8222-222222222222' },
+        profile: null,
+        roles: ['DEVELOPER'],
+        isAdmin: false,
+        isModeratorOrAdmin: false,
+      },
+      errorResponse: null,
+    });
+
+    const selfFollowRes = await toggleFollow(
+      new Request(
+        'http://localhost/api/users/22222222-2222-4222-8222-222222222222/follow',
+        { method: 'POST' }
+      ),
+      {
+        params: Promise.resolve({
+          id: '22222222-2222-4222-8222-222222222222',
+        }),
+      }
+    );
+    expect(selfFollowRes.status).toBe(400);
+
+    const invalidRefRes = await claimReferral(
+      new Request('http://localhost/api/referrals/claim', {
+        method: 'POST',
+        body: JSON.stringify({ code: 'x' }),
+      })
+    );
+    expect(invalidRefRes.status).toBe(400);
+
+    mockCreateClient.mockResolvedValue({
+      rpc: vi.fn().mockResolvedValue({
+        data: { claimed: false, reason: 'SELF_REFERRAL_BLOCKED' },
+        error: null,
+      }),
+    });
+
+    const selfRefRes = await claimReferral(
+      new Request('http://localhost/api/referrals/claim', {
+        method: 'POST',
+        body: JSON.stringify({ code: 'pt-selfcode' }),
+      })
+    );
+    expect(selfRefRes.status).toBe(400);
+  });
 });

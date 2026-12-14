@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server';
 
 export const REPUTATION_RULES = {
-  version: 'v1',
+  version: 'v1.1',
   events: [
     {
       eventType: 'PROJECT_PUBLISHED',
@@ -25,6 +25,13 @@ export const REPUTATION_RULES = {
       description: 'Delivering a tracked milestone inside an active collaboration.',
     },
     {
+      eventType: 'REFERRAL_COMPLETED',
+      points: 5,
+      xp: 5,
+      cap: 'Once per verified joined referral',
+      description: 'Referring a new verified member who joins PumpTek.',
+    },
+    {
       eventType: 'DISCUSSION_PUBLISHED',
       points: 5,
       xp: 5,
@@ -38,11 +45,19 @@ export const REPUTATION_RULES = {
       cap: 'Max 5 per day',
       description: 'Contributing helpful replies and feedback.',
     },
+    {
+      eventType: 'FOLLOWER_GAINED',
+      points: 1,
+      xp: 1,
+      cap: 'Once per unique follower',
+      description: 'Gaining an active follower on your PumpTek profile.',
+    },
   ],
   excluded: [
     'Project upvotes do not grant XP or reputation.',
     'Token price, trading volume, and market cap never increase reputation.',
     'Reputation cannot be purchased or transferred.',
+    'Self-referrals and unconfirmed or repeated follow/unfollow toggles do not award XP.',
   ],
 } as const;
 

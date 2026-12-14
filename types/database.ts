@@ -1492,6 +1492,61 @@ export type Database = {
           },
         ]
       }
+      referrals: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          id: string
+          referral_code_used: string
+          referred_user_id: string
+          referrer_id: string
+          reward_points: number
+          reward_xp: number
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          referral_code_used: string
+          referred_user_id: string
+          referrer_id: string
+          reward_points?: number
+          reward_xp?: number
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          id?: string
+          referral_code_used?: string
+          referred_user_id?: string
+          referrer_id?: string
+          reward_points?: number
+          reward_xp?: number
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referred_user_id_fkey"
+            columns: ["referred_user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       reports: {
         Row: {
           created_at: string
@@ -1880,6 +1935,8 @@ export type Database = {
           is_verified: boolean
           onboarding_completed: boolean
           primary_role: string
+          referral_code: string
+          referred_by_user_id: string | null
           suspended_until: string | null
           updated_at: string
           username: string | null
@@ -1904,6 +1961,8 @@ export type Database = {
           is_verified?: boolean
           onboarding_completed?: boolean
           primary_role?: string
+          referral_code?: string
+          referred_by_user_id?: string | null
           suspended_until?: string | null
           updated_at?: string
           username?: string | null
@@ -1927,6 +1986,8 @@ export type Database = {
           is_verified?: boolean
           onboarding_completed?: boolean
           primary_role?: string
+          referral_code?: string
+          referred_by_user_id?: string | null
           suspended_until?: string | null
           updated_at?: string
           username?: string | null
@@ -1934,7 +1995,15 @@ export type Database = {
           x_url?: string | null
           x_username?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "users_referred_by_user_id_fkey"
+            columns: ["referred_by_user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       wallet_verifications: {
         Row: {
@@ -2054,6 +2123,7 @@ export type Database = {
         }
         Returns: string
       }
+      claim_referral: { Args: { p_referral_code: string }; Returns: Json }
       create_collaboration_proposal: {
         Args: {
           p_additional_agreements?: string

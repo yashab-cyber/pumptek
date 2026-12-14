@@ -66,7 +66,7 @@ Priorities: `P0` (Critical Foundation) | `P1` (Core Product) | `P2` (Enhancement
 
 | ID | Description | Priority | Status | Dependencies | Acceptance Criteria |
 | --- | --- | --- | --- | --- | --- |
-| PT-023 | Versioned Idempotent Reputation Ledger (`reputation_events`, `reputation_scores`, `achievements`, `user_achievements`, `leaderboard_snapshots`, DB triggers + `admin_rollback_reputation_event` RPC) | P1 | DONE | PT-011, PT-015 | Idempotency keys prevent double-scoring; daily event caps enforced; project votes grant 0 XP; unit tests verify tiering & math. |
+| PT-023 | Versioned Idempotent Reputation Ledger (`reputation_events`, `reputation_scores`, `achievements`, `user_achievements`, `leaderboard_snapshots`, `referrals`, DB triggers + `claim_referral` & `admin_rollback_reputation_event` RPCs) | P1 | DONE | PT-011, PT-015 | Idempotency keys prevent double-scoring; daily event caps enforced; +1 XP per unique follower and +5 XP per verified referral signup; project votes grant 0 XP; unit/security/RLS tests verify tiering, referral guards & math. |
 | PT-024 | Multi-Category Global Leaderboard (`/leaderboard`, `/api/leaderboard`) with Weekly/Monthly/All-Time & Score Breakdown | P1 | DONE | PT-023 | All 7 leaderboard categories & transparent ranking rules implemented against live DB data. |
 
 ---

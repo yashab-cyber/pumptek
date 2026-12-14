@@ -1,7 +1,22 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import type { Database } from '@/types/database';
+import { normalizeReferralCode } from '@/lib/validation/referrals';
 import { getSupabasePublishableKey, getSupabaseUrl, isSupabaseConfigured } from './env';
+
+const REFERRAL_COOKIE_NAME = 'pumptek_ref';
+
+function attachReferralCookie(response: NextResponse, refCode: string | null) {
+  if (!refCode) return response;
+  response.cookies.set(REFERRAL_COOKIE_NAME, refCode, {
+    path: '/',
+    maxAge: 60 * 60 * 24 * 30,
+    sameSite: 'lax',
+    httpOnly: false,
+    secure: process.env.NODE_ENV === 'production',
+  });
+  return response;
+}
 
 const PROTECTED_PREFIXES = [
   '/dashboard',
@@ -27,10 +42,11 @@ function isProtectedPath(pathname: string): boolean {
  * redirects for private application routes while keeping public discovery open.
  */
 export async function updateSession(request: NextRequest) {
+  const refCode = normalizeReferralCode(request.nextUrl.searchParams.get('ref'));
   let supabaseResponse = NextResponse.next({ request });
 
   if (!isSupabaseConfigured()) {
-    return supabaseResponse;
+    return attachReferralCookie(supabaseResponse, refCode);
   }
 
   const supabase = createServerClient<Database>(
@@ -68,8 +84,8 @@ export async function updateSession(request: NextRequest) {
       'redirectTo',
       `${request.nextUrl.pathname}${request.nextUrl.search}`
     );
-    return NextResponse.redirect(loginUrl);
+    return attachReferralCookie(NextResponse.redirect(loginUrl), refCode);
   }
 
-  return supabaseResponse;
+  return attachReferralCookie(supabaseResponse, refCode);
 }

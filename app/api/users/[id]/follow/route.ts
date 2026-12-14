@@ -47,10 +47,37 @@ export async function POST(
     return apiSuccess({ following: false });
   }
 
+  const [targetRes, blockRes] = await Promise.all([
+    supabase
+      .from('users')
+      .select('id')
+      .eq('id', targetUserId)
+      .is('deleted_at', null)
+      .eq('is_suspended', false)
+      .maybeSingle(),
+    supabase
+      .from('user_blocks')
+      .select('blocker_id')
+      .or(
+        `and(blocker_id.eq.${actor.authUser.id},blocked_id.eq.${targetUserId}),and(blocker_id.eq.${targetUserId},blocked_id.eq.${actor.authUser.id})`
+      )
+      .limit(1)
+      .maybeSingle(),
+  ]);
+
+  if (!targetRes.data) {
+    return apiError('User not found or unavailable.', 'NOT_FOUND', 404);
+  }
+  if (blockRes.data) {
+    return apiError('Cannot follow a blocked user.', 'FORBIDDEN', 403);
+  }
+
   const { error } = await supabase.from('follows').insert({
     follower_id: actor.authUser.id,
     following_id: targetUserId,
   });
-  if (error) return apiError('Failed to follow user.', 'INTERNAL_ERROR', 500);
+  if (error && error.code !== '23505') {
+    return apiError('Failed to follow user.', 'INTERNAL_ERROR', 500);
+  }
   return apiSuccess({ following: true });
 }

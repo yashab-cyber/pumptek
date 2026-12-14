@@ -29,19 +29,9 @@ describe.skipIf(!supabaseUrl || !supabaseKey)(
     const anonClient = createClient<Database>(supabaseUrl!, supabaseKey!);
 
     it('allows public reads of seeded project_categories and feature_flags', async () => {
-      const { data: categories, error: catErr } = await anonClient
-        .from('project_categories')
-        .select('slug, name');
-      expect(catErr).toBeNull();
-      expect((categories ?? []).length).toBeGreaterThanOrEqual(12);
-
-      const { data: flags, error: flagErr } = await anonClient
-        .from('feature_flags')
-        .select('key, enabled');
-      expect(flagErr).toBeNull();
-      expect((flags ?? []).length).toBeGreaterThanOrEqual(3);
-
-      const publicTables = await Promise.all([
+      const [catRes, flagRes, ...publicTables] = await Promise.all([
+        anonClient.from('project_categories').select('slug, name'),
+        anonClient.from('feature_flags').select('key, enabled'),
         anonClient.from('users').select('id').limit(1),
         anonClient.from('developer_profiles').select('user_id').limit(1),
         anonClient.from('creator_profiles').select('user_id').limit(1),
@@ -52,27 +42,33 @@ describe.skipIf(!supabaseUrl || !supabaseKey)(
         anonClient.from('reputation_scores').select('user_id').limit(1),
         anonClient.from('wallets').select('id').limit(1),
       ]);
+      expect(catRes.error).toBeNull();
+      expect((catRes.data ?? []).length).toBeGreaterThanOrEqual(12);
+      expect(flagRes.error).toBeNull();
+      expect((flagRes.data ?? []).length).toBeGreaterThanOrEqual(3);
       for (const res of publicTables) {
         expect(res.error).toBeNull();
       }
-    });
+    }, 15_000);
 
-    it('prevents anonymous access to private tables (messages, notifications, audit_logs, wallet_verifications)', async () => {
-      const [msgRes, notifRes, auditRes, walletChallengeRes] =
+    it('prevents anonymous access to private tables (messages, notifications, audit_logs, wallet_verifications, referrals)', async () => {
+      const [msgRes, notifRes, auditRes, walletChallengeRes, referralsRes] =
         await Promise.all([
           anonClient.from('messages').select('id'),
           anonClient.from('notifications').select('id'),
           anonClient.from('audit_logs').select('id'),
           anonClient.from('wallet_verifications').select('id'),
+          anonClient.from('referrals').select('id'),
         ]);
 
       expect(msgRes.data ?? []).toEqual([]);
       expect(notifRes.data ?? []).toEqual([]);
       expect(auditRes.data ?? []).toEqual([]);
       expect(walletChallengeRes.data ?? []).toEqual([]);
-    });
+      expect(referralsRes.data ?? []).toEqual([]);
+    }, 15_000);
 
-    it('blocks anonymous writes to projects and reports', async () => {
+    it('blocks anonymous writes to projects, reports, and referrals / claim_referral RPC', async () => {
       const { error: projErr } = await anonClient.from('projects').insert({
         owner_id: '11111111-1111-4111-8111-111111111111',
         category_id: '11111111-1111-4111-8111-111111111111',
@@ -83,6 +79,18 @@ describe.skipIf(!supabaseUrl || !supabaseKey)(
           'This insert should fail because anon users cannot insert projects.',
       });
       expect(projErr).not.toBeNull();
-    });
+
+      const { error: refInsertErr } = await anonClient.from('referrals').insert({
+        referrer_id: '11111111-1111-4111-8111-111111111111',
+        referred_user_id: '22222222-2222-4222-8222-222222222222',
+        referral_code_used: 'pt-bypass',
+      });
+      expect(refInsertErr).not.toBeNull();
+
+      const { error: refRpcErr } = await anonClient.rpc('claim_referral', {
+        p_referral_code: 'pt-bypass',
+      });
+      expect(refRpcErr).not.toBeNull();
+    }, 15_000);
   }
 );

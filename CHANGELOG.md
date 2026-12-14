@@ -4,6 +4,18 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.5.6-follower-xp-and-referrals] - 2026-12-15
+
+### Added
+- **Follower Reputation (`+1 XP`) & Referral Program (`+5 XP`):**
+  - Applied migration [20261215001500_follower_xp_and_referrals.sql](./supabase/migrations/20261215001500_follower_xp_and_referrals.sql) adding guarded `referral_code` and `referred_by_user_id` columns on `public.users`, the RLS-protected `public.referrals` table, seeded `network-builder` & `referral-connector` achievements, `private.rep_on_user_follow()` trigger (`+1 XP / +1 REP` once per unique active unblocked follower + backfill), `handle_new_user()` + `on_auth_user_confirmed` attribution/completion triggers, and `public.claim_referral` RPC (`+5 XP / +5 REP` + referrer notification once per verified signup); regenerated [types/database.ts](./types/database.ts).
+  - Created [lib/validation/referrals.ts](./lib/validation/referrals.ts), [lib/services/referrals.service.ts](./lib/services/referrals.service.ts), `/r/[code]` ([app/r/[code]/route.ts](./app/r/[code]/route.ts)), `/api/referrals` ([app/api/referrals/route.ts](./app/api/referrals/route.ts)), `/api/referrals/lookup` ([app/api/referrals/lookup/route.ts](./app/api/referrals/lookup/route.ts)), and `/api/referrals/claim` ([app/api/referrals/claim/route.ts](./app/api/referrals/claim/route.ts)), and hardened `/api/users/[id]/follow` against blocked/unavailable targets.
+  - Updated `REPUTATION_RULES` (`v1.1`) in [reputation.service.ts](./lib/services/reputation.service.ts), wired 30-day referral cookie tracking in [middleware.ts](./lib/supabase/middleware.ts), and integrated referral attribution across `/register`, `/login`, `/auth/callback`, `/auth/confirm`, `/onboarding`, [auth-form.tsx](./components/auth/auth-form.tsx), and [profile-editor.tsx](./components/profiles/profile-editor.tsx).
+  - Built [referral-panel.tsx](./components/dashboard/referral-panel.tsx) inside `/dashboard` (`Referrals` tab & Overview invite card), added follower count visibility for self profiles on `/u/[username]`, and documented rules in [help-center.tsx](./components/help/help-center.tsx).
+  - Added tests across [referrals.test.tsx](./tests/unit/referrals.test.tsx), [reputation.test.ts](./tests/unit/reputation.test.ts), [api-guards.test.ts](./tests/security/api-guards.test.ts), and [supabase-rls.test.ts](./tests/integration/supabase-rls.test.ts).
+
+---
+
 ## [0.5.5-clear-notifications] - 2026-12-15
 
 ### Added

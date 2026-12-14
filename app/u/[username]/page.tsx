@@ -180,7 +180,8 @@ export default async function PublicProfilePage({ params }: Props) {
                 {reputation?.total_reputation ?? 0} REP
               </p>
               <p className="text-[11px] text-muted">
-                Level {reputation?.level ?? 1} · {reputation?.total_xp ?? 0} XP
+                Level {reputation?.level ?? 1} · {reputation?.total_xp ?? 0} XP ·{' '}
+                {followersCount} {followersCount === 1 ? 'follower' : 'followers'}
               </p>
             </div>
 

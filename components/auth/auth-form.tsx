@@ -3,20 +3,37 @@
 import * as React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Github, Mail, Lock, Sparkles } from 'lucide-react';
+import { Github, Gift, Lock, Mail, Sparkles } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
+import type { ReferrerPreview } from '@/lib/services/referrals.service';
+import { normalizeReferralCode } from '@/lib/validation/referrals';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/toast';
+
+function syncReferralCookie(code: string | null) {
+  if (typeof document === 'undefined') return;
+  if (code) {
+    document.cookie = `pumptek_ref=${encodeURIComponent(code)}; path=/; max-age=${
+      60 * 60 * 24 * 30
+    }; SameSite=Lax`;
+  } else {
+    document.cookie = 'pumptek_ref=; path=/; max-age=0; SameSite=Lax';
+  }
+}
 
 export function AuthForm({
   mode,
   redirectTo = '/dashboard',
   initialError,
+  initialReferralCode = '',
+  initialReferrer = null,
 }: {
   mode: 'login' | 'register';
   redirectTo?: string;
   initialError?: string;
+  initialReferralCode?: string;
+  initialReferrer?: ReferrerPreview | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -26,6 +43,12 @@ export function AuthForm({
   );
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
+  const [referralInput, setReferralInput] = React.useState(initialReferralCode);
+  const [referrerPreview, setReferrerPreview] =
+    React.useState<ReferrerPreview | null>(initialReferrer);
+  const [lookupStatus, setLookupStatus] = React.useState<
+    'idle' | 'checking' | 'valid' | 'not_found'
+  >(initialReferrer ? 'valid' : 'idle');
   const [loading, setLoading] = React.useState(false);
   const [oauthLoading, setOauthLoading] = React.useState(false);
   const [errorMsg, setErrorMsg] = React.useState<string | null>(
@@ -33,19 +56,95 @@ export function AuthForm({
   );
   const [infoMsg, setInfoMsg] = React.useState<string | null>(null);
 
+  function handleReferralInputChange(nextValue: string) {
+    setReferralInput(nextValue);
+    const clean = normalizeReferralCode(nextValue);
+    if (!nextValue.trim()) {
+      setReferrerPreview(null);
+      setLookupStatus('idle');
+      return;
+    }
+    if (!clean) {
+      setReferrerPreview(null);
+      setLookupStatus('not_found');
+      return;
+    }
+    if (
+      referrerPreview &&
+      (referrerPreview.referralCode.toLowerCase() === clean ||
+        referrerPreview.username?.toLowerCase() === clean)
+    ) {
+      syncReferralCookie(clean);
+      setLookupStatus('valid');
+      return;
+    }
+    setLookupStatus('checking');
+  }
+
+  React.useEffect(() => {
+    const clean = normalizeReferralCode(referralInput);
+    if (!clean) return;
+
+    if (
+      referrerPreview &&
+      (referrerPreview.referralCode.toLowerCase() === clean ||
+        referrerPreview.username?.toLowerCase() === clean)
+    ) {
+      syncReferralCookie(clean);
+      return;
+    }
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      try {
+        const res = await fetch(
+          `/api/referrals/lookup?code=${encodeURIComponent(clean)}`
+        );
+        if (cancelled) return;
+        const json = await res.json();
+        if (res.ok && json.data?.valid && json.data?.referrer) {
+          setReferrerPreview(json.data.referrer as ReferrerPreview);
+          setLookupStatus('valid');
+          syncReferralCookie(clean);
+        } else {
+          setReferrerPreview(null);
+          setLookupStatus('not_found');
+        }
+      } catch {
+        if (!cancelled) {
+          setLookupStatus('idle');
+        }
+      }
+    }, 300);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [referralInput, referrerPreview]);
+
+  function getCallbackUrl(targetPath: string): string {
+    const origin = window.location.origin;
+    const cleanRef = normalizeReferralCode(referralInput);
+    const params = new URLSearchParams({ redirectTo: targetPath });
+    if (cleanRef) {
+      params.set('ref', cleanRef);
+    }
+    return `${origin}/auth/callback?${params.toString()}`;
+  }
+
   async function handleGitHubSignIn() {
     setErrorMsg(null);
     setInfoMsg(null);
     setOauthLoading(true);
     try {
+      const cleanRef = normalizeReferralCode(referralInput);
+      syncReferralCookie(cleanRef);
       const supabase = createClient();
-      const origin = window.location.origin;
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'github',
         options: {
-          redirectTo: `${origin}/auth/callback?redirectTo=${encodeURIComponent(
-            redirectTo
-          )}`,
+          redirectTo: getCallbackUrl(redirectTo),
         },
       });
       if (error) {
@@ -70,18 +169,29 @@ export function AuthForm({
       return;
     }
 
+    const cleanRef = normalizeReferralCode(referralInput);
+    if (referralInput.trim() && !cleanRef) {
+      setErrorMsg(
+        'Referral code must be 3–32 characters using letters, numbers, _ or -.'
+      );
+      return;
+    }
+    if (cleanRef) {
+      syncReferralCookie(cleanRef);
+    }
+
     setLoading(true);
     try {
       const supabase = createClient();
-      const origin = window.location.origin;
 
       if (authMethod === 'magic') {
         const { error } = await supabase.auth.signInWithOtp({
           email: email.trim(),
           options: {
-            emailRedirectTo: `${origin}/auth/callback?redirectTo=${encodeURIComponent(
-              redirectTo
-            )}`,
+            emailRedirectTo: getCallbackUrl(redirectTo),
+            ...(cleanRef
+              ? { data: { pending_referral_code: cleanRef } }
+              : {}),
           },
         });
         if (error) {
@@ -109,7 +219,10 @@ export function AuthForm({
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: `${origin}/auth/callback?redirectTo=/onboarding`,
+            emailRedirectTo: getCallbackUrl('/onboarding'),
+            ...(cleanRef
+              ? { data: { pending_referral_code: cleanRef } }
+              : {}),
           },
         });
         if (error) {
@@ -117,6 +230,13 @@ export function AuthForm({
           return;
         }
         if (data.session) {
+          if (cleanRef) {
+            await fetch('/api/referrals/claim', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code: cleanRef }),
+            }).catch(() => null);
+          }
           toast({
             title: 'Account created',
             description: 'Complete your PumpTek profile to get started.',
@@ -173,6 +293,26 @@ export function AuthForm({
           </p>
         </div>
       </div>
+
+      {referrerPreview && (
+        <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-mint/35 bg-mint/10 px-3.5 py-2.5 text-xs">
+          <Gift size={16} className="mt-0.5 shrink-0 text-mint" />
+          <div>
+            <p className="font-semibold text-foreground">
+              Invited by{' '}
+              {referrerPreview.displayName ??
+                (referrerPreview.username
+                  ? `@${referrerPreview.username}`
+                  : 'PumpTek Member')}
+            </p>
+            <p className="mt-0.5 text-[11px] text-muted">
+              {referrerPreview.username
+                ? `@${referrerPreview.username} earns +5 XP when your new verified account joins.`
+                : 'Your referrer earns +5 XP when your new verified account joins.'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {errorMsg && (
         <div
@@ -264,6 +404,27 @@ export function AuthForm({
           />
         )}
 
+        {mode === 'register' && (
+          <div className="space-y-1">
+            <Input
+              label="Referral code (optional)"
+              type="text"
+              value={referralInput}
+              onChange={(e) => handleReferralInputChange(e.target.value)}
+              placeholder="e.g. pt-a1b2c3d4 or username"
+              hint={
+                lookupStatus === 'checking'
+                  ? 'Checking referral code...'
+                  : lookupStatus === 'not_found'
+                    ? 'Referral code not found — double-check or leave blank.'
+                    : lookupStatus === 'valid' && referrerPreview
+                      ? `Referrer verified (+5 XP on verified signup).`
+                      : 'Optional code from an existing PumpTek member.'
+              }
+            />
+          </div>
+        )}
+
         <Button
           type="submit"
           variant="primary"
@@ -294,7 +455,14 @@ export function AuthForm({
         {mode === 'login' ? (
           <>
             New to PumpTek?{' '}
-            <Link href="/register" className="font-semibold text-mint hover:underline">
+            <Link
+              href={
+                (referralInput.trim()
+                  ? `/register?ref=${encodeURIComponent(referralInput.trim())}`
+                  : '/register') as '/'
+              }
+              className="font-semibold text-mint hover:underline"
+            >
               Create an account
             </Link>
           </>

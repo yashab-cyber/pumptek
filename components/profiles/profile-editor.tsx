@@ -2,8 +2,9 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { Code2, Sparkles, Upload, Users } from 'lucide-react';
+import { Code2, Gift, Sparkles, Upload, Users } from 'lucide-react';
 import type { FullOwnProfile } from '@/lib/services/profiles.service';
+import type { ReferrerPreview } from '@/lib/services/referrals.service';
 import { parseCommaList } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -14,9 +15,13 @@ import { useToast } from '@/components/ui/toast';
 export function ProfileEditor({
   initial,
   isOnboarding = false,
+  initialReferralCode = '',
+  referredBy = null,
 }: {
   initial: FullOwnProfile;
   isOnboarding?: boolean;
+  initialReferralCode?: string;
+  referredBy?: ReferrerPreview | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -97,6 +102,7 @@ export function ProfileEditor({
   );
   const [telegramUrl, setTelegramUrl] = React.useState(links.telegram ?? '');
   const [discordUrl, setDiscordUrl] = React.useState(links.discord ?? '');
+  const [referralCode, setReferralCode] = React.useState(initialReferralCode);
 
   const [uploadingAvatar, setUploadingAvatar] = React.useState(false);
   const [saving, setSaving] = React.useState(false);
@@ -148,6 +154,9 @@ export function ProfileEditor({
         isDeveloper: isDeveloper || primaryRole === 'DEVELOPER',
         isCreator: isCreator || primaryRole === 'CREATOR',
         onboardingCompleted: true,
+        ...(isOnboarding && !referredBy && referralCode.trim()
+          ? { referralCode: referralCode.trim() }
+          : {}),
         developerProfile:
           isDeveloper || primaryRole === 'DEVELOPER'
             ? {
@@ -212,6 +221,22 @@ export function ProfileEditor({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8">
+      {isOnboarding && referredBy && (
+        <div className="flex items-center gap-3 rounded-2xl border border-mint/30 bg-mint/10 px-4 py-3 text-xs text-foreground">
+          <Gift size={16} className="shrink-0 text-mint" />
+          <span>
+            You joined via{' '}
+            <strong>
+              {referredBy.displayName ??
+                (referredBy.username
+                  ? `@${referredBy.username}`
+                  : 'a PumpTek member')}
+            </strong>
+            &apos;s referral link (+5 XP credited to their account).
+          </span>
+        </div>
+      )}
+
       {errorMsg && (
         <div
           role="alert"
@@ -479,6 +504,21 @@ export function ProfileEditor({
               placeholder="https://discord.gg/..."
             />
           </div>
+        </div>
+      )}
+
+      {isOnboarding && !referredBy && (
+        <div className="rounded-2xl border border-line bg-panel p-6 space-y-3">
+          <h2 className="text-base font-semibold text-foreground">
+            Referral Code (Optional)
+          </h2>
+          <Input
+            label="Were you invited by a PumpTek builder or creator?"
+            value={referralCode}
+            onChange={(e) => setReferralCode(e.target.value)}
+            placeholder="e.g. pt-a1b2c3d4 or referrer username"
+            hint="If someone invited you, enter their code before completing onboarding so they earn +5 XP."
+          />
         </div>
       )}
 

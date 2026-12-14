@@ -49,7 +49,7 @@
 - **Response (`200` / `503`):** Returns database connectivity (`supabase`), environment readiness (`env.supabaseUrl`, `env.supabasePublishableKey`, optional capability flags `serviceRoleConfigured`, `githubTokenConfigured`, `solanaRpcConfigured`), and timestamp.
 
 ### `GET /api/profiles/me` & `PATCH /api/profiles/me` `[Implemented]`
-- **Auth:** Required. Updates own `users` profile (including validated/normalized `xAccount` → `x_username` + canonical `https://x.com/<handle>` URL), `developer_profiles`, and/or `creator_profiles`. Privileged columns (`primary_role` to `ADMIN`/`MODERATOR`, `is_verified`, `is_suspended`) are blocked at both Zod/service validation and Postgres triggers.
+- **Auth:** Required. Updates own `users` profile (including validated/normalized `xAccount` → `x_username` + canonical `https://x.com/<handle>` URL, plus optional `referralCode` claimed prior to marking onboarding complete), `developer_profiles`, and/or `creator_profiles`. Privileged columns (`primary_role` to `ADMIN`/`MODERATOR`, `is_verified`, `is_suspended`, `referral_code`, `referred_by_user_id`) are blocked at both Zod/service validation and Postgres triggers.
 
 ### `POST /api/uploads/media` `[Implemented]`
 - **Auth:** Required. Accepts `multipart/form-data` (`file`, `bucket` in `avatars | project-media`), validates MIME (`image/png`, `image/jpeg`, `image/webp`) and file size ceilings (2MB avatars / 5MB project media), uploads under `${user.id}/...` in Supabase Storage.
@@ -58,7 +58,13 @@
 - **Auth:** Public. Supports `q`, `skills`/`tech`, `category`, `experience` (developers), `availability`, `sort`, `page`, `limit` (max 50).
 
 ### `POST /api/users/[id]/follow` & `POST/DELETE /api/users/[id]/block` `[Implemented]`
-- **Auth:** Required. Toggles user follow or creates/removes user blocks.
+- **Auth:** Required. Toggles user follow (checking active target account and block status; Postgres triggers credit +1 XP / +1 REP once per unique active follower) or creates/removes user blocks.
+
+### `GET /api/referrals`, `GET /api/referrals/lookup`, `POST /api/referrals/claim` & `GET /r/[code]` `[Implemented]`
+- **GET `/api/referrals` (Auth):** Returns caller's immutable `referralCode`, `referredBy` summary, invite stats (`totalInvited`, `totalCompleted`, `totalPending`, `totalXpEarned`), and invited members list.
+- **GET `/api/referrals/lookup?code=...` (Public, Rate Limited):** Validates and resolves an active non-suspended referrer preview (`id`, `username`, `displayName`, `avatarUrl`, `primaryRole`, `referralCode`).
+- **POST `/api/referrals/claim` (Auth, Rate Limited):** Calls atomic `claim_referral` RPC to bind & reward +5 XP / +5 REP to the referrer once per verified newly joined account (`400` invalid/self-referral, `404` missing referrer, `403` blocked/unavailable, `409` already referred / unconfirmed / existing onboarded account).
+- **GET `/r/[code]` (Public Redirect):** Stores `pumptek_ref` cookie (30-day Lax) and redirects to `/register?ref=...`.
 
 ---
 

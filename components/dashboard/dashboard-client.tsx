@@ -8,6 +8,7 @@ import {
   Bookmark,
   Code2,
   FolderGit2,
+  Gift,
   Handshake,
   Plus,
   Settings,
@@ -15,18 +16,21 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { FullOwnProfile } from '@/lib/services/profiles.service';
+import type { ReferralOverview } from '@/lib/services/referrals.service';
 import type { Tables } from '@/types/database';
 import { formatRelativeDate } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/states';
+import { ReferralPanel } from '@/components/dashboard/referral-panel';
 import { ProfileEditor } from '@/components/profiles/profile-editor';
 import { XAccountLink } from '@/components/profiles/x-account-link';
 import { WalletVerificationPanel } from '@/components/wallet/wallet-verification-panel';
 
-type DashboardTab =
+export type DashboardTab =
   | 'overview'
   | 'projects'
   | 'collaborations'
+  | 'referrals'
   | 'saved'
   | 'wallets'
   | 'settings';
@@ -34,6 +38,9 @@ type DashboardTab =
 export function DashboardClient({
   fullProfile,
   email,
+  initialTab = 'overview',
+  followersCount,
+  referralOverview,
   myProjects,
   myCollaborations,
   savedProjects,
@@ -42,6 +49,9 @@ export function DashboardClient({
 }: {
   fullProfile: FullOwnProfile;
   email: string | null;
+  initialTab?: DashboardTab;
+  followersCount: number;
+  referralOverview: ReferralOverview;
   myProjects: Array<{
     id: string;
     slug: string;
@@ -75,7 +85,7 @@ export function DashboardClient({
   }>;
   notifications: Tables<'notifications'>[];
 }) {
-  const [tab, setTab] = React.useState<DashboardTab>('overview');
+  const [tab, setTab] = React.useState<DashboardTab>(initialTab);
   const user = fullProfile.user;
   const rep = fullProfile.reputation;
 
@@ -124,7 +134,8 @@ export function DashboardClient({
                 {rep?.total_reputation ?? 0} REP
               </p>
               <p className="text-[11px] text-muted">
-                Level {rep?.level ?? 1} · {rep?.total_xp ?? 0} XP
+                Level {rep?.level ?? 1} · {rep?.total_xp ?? 0} XP · {followersCount}{' '}
+                {followersCount === 1 ? 'follower' : 'followers'}
               </p>
             </div>
             <Link
@@ -149,6 +160,11 @@ export function DashboardClient({
               id: 'collaborations' as const,
               label: `Proposals & Collabs (${myCollaborations.length})`,
               icon: Handshake,
+            },
+            {
+              id: 'referrals' as const,
+              label: `Referrals (${referralOverview.stats.totalCompleted})`,
+              icon: Gift,
             },
             {
               id: 'saved' as const,
@@ -180,7 +196,15 @@ export function DashboardClient({
       </div>
 
       {tab === 'overview' && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="space-y-6">
+          <ReferralPanel
+            overview={referralOverview}
+            followersCount={followersCount}
+            compact
+            onOpenTab={() => setTab('referrals')}
+          />
+
+          <div className="grid gap-6 lg:grid-cols-2">
           <div className="rounded-2xl border border-line bg-panel p-6 space-y-4">
             <h2 className="flex items-center gap-2 text-base font-semibold">
               <Award size={17} className="text-mint" />
@@ -261,7 +285,15 @@ export function DashboardClient({
               </div>
             )}
           </div>
+          </div>
         </div>
+      )}
+
+      {tab === 'referrals' && (
+        <ReferralPanel
+          overview={referralOverview}
+          followersCount={followersCount}
+        />
       )}
 
       {tab === 'projects' && (

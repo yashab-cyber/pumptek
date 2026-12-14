@@ -3,8 +3,12 @@ import { redirect } from 'next/navigation';
 import { getCurrentActor } from '@/lib/security/auth';
 import { getOwnFullProfile } from '@/lib/services/profiles.service';
 import { listUserCollaborations } from '@/lib/services/collaborations.service';
+import { getOwnReferralOverview } from '@/lib/services/referrals.service';
 import { createClient } from '@/lib/supabase/server';
-import { DashboardClient } from '@/components/dashboard/dashboard-client';
+import {
+  DashboardClient,
+  type DashboardTab,
+} from '@/components/dashboard/dashboard-client';
 
 export const metadata: Metadata = {
   title: 'Dashboard',
@@ -12,11 +16,31 @@ export const metadata: Metadata = {
 
 export const dynamic = 'force-dynamic';
 
-export default async function DashboardPage() {
+const VALID_TABS = new Set<DashboardTab>([
+  'overview',
+  'projects',
+  'collaborations',
+  'referrals',
+  'saved',
+  'wallets',
+  'settings',
+]);
+
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
   const { actor } = await getCurrentActor();
   if (!actor) {
     redirect('/login?redirectTo=/dashboard');
   }
+
+  const params = await searchParams;
+  const initialTab: DashboardTab =
+    params.tab && VALID_TABS.has(params.tab as DashboardTab)
+      ? (params.tab as DashboardTab)
+      : 'overview';
 
   const supabase = await createClient();
 
@@ -27,6 +51,8 @@ export default async function DashboardPage() {
     savedProjectsRes,
     achievementsRes,
     notificationsRes,
+    referralOverview,
+    followersRes,
   ] = await Promise.all([
     getOwnFullProfile(actor.authUser.id),
     supabase
@@ -56,6 +82,11 @@ export default async function DashboardPage() {
       .eq('user_id', actor.authUser.id)
       .order('created_at', { ascending: false })
       .limit(10),
+    getOwnReferralOverview(actor.authUser.id),
+    supabase
+      .from('follows')
+      .select('follower_id', { count: 'exact', head: true })
+      .eq('following_id', actor.authUser.id),
   ]);
 
   return (
@@ -63,6 +94,9 @@ export default async function DashboardPage() {
       <DashboardClient
         fullProfile={fullProfile}
         email={actor.authUser.email ?? null}
+        initialTab={initialTab}
+        followersCount={followersRes.count ?? 0}
+        referralOverview={referralOverview}
         myProjects={myProjectsRes.data ?? []}
         myCollaborations={
           myCollaborations as unknown as React.ComponentProps<

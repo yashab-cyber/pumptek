@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { optionalSafeUrlSchema, optionalXAccountSchema } from './common';
+import { optionalReferralCodeSchema } from './referrals';
 
 export const publicAccountRoleSchema = z.enum([
   'COMMUNITY',
@@ -44,6 +45,7 @@ export const profileUpdateSchema = z.object({
   isDeveloper: z.boolean(),
   isCreator: z.boolean(),
   onboardingCompleted: z.boolean().optional(),
+  referralCode: optionalReferralCodeSchema,
   developerProfile: z
     .object({
       headline: z
