@@ -1,6 +1,8 @@
 <div align="center">
 
-# ⚡ PumpTek
+<a href="https://pumptek-rouge.vercel.app"><img src="./public/images/file_00000000480c821180d2c3b15de5f1df.png" alt="PumpTek logo" width="120" /></a>
+
+# PumpTek
 
 ### **Where Technology Meets Crypto.**
 *Build Technology. Launch Culture.*
