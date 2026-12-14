@@ -4,6 +4,13 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.5.3-hero-mascot] - 2026-12-14
+
+### Added
+- **Homepage Hero Mascot ([app/page.tsx](./app/page.tsx)):** Integrated the coding pill mascot image ([public/images/file_0000000027bc82088ee75c3deb68ff5b.png](./public/images/file_0000000027bc82088ee75c3deb68ff5b.png)) beside/ahead of `"Build technology. Launch culture."` with Next.js `<Image>` optimization, mint radial highlight, and responsive mobile/tablet/desktop sizing.
+
+---
+
 ## [0.5.2-messages-links-and-images] - 2026-12-14
 
 ### Added

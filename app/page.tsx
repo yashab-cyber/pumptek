@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import Link from 'next/link';
 import type { Route } from 'next';
 import {
@@ -71,20 +72,40 @@ export default async function HomePage() {
         <div className="absolute -right-40 -top-40 -z-10 h-[460px] w-[460px] rounded-full bg-mint/10 blur-[130px]" />
         <div className="absolute -left-40 bottom-0 -z-10 h-[360px] w-[360px] rounded-full bg-indigoAccent/10 blur-[130px]" />
 
-        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:py-20">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-[1.15fr_.85fr] lg:items-center lg:py-16">
           <div>
-            <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-mint/25 bg-mint/10 px-3 py-1 text-xs font-medium text-mint">
-              <span className="h-1.5 w-1.5 rounded-full bg-mint" />
-              WHERE TECHNOLOGY MEETS CRYPTO
-            </div>
+            <div className="flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+              <div className="min-w-0">
+                <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-mint/25 bg-mint/10 px-3 py-1 text-xs font-medium text-mint">
+                  <span className="h-1.5 w-1.5 rounded-full bg-mint" />
+                  WHERE TECHNOLOGY MEETS CRYPTO
+                </div>
 
-            <h1 className="max-w-3xl text-4xl font-black leading-[1.06] tracking-tight sm:text-5xl lg:text-6xl">
-              Build technology.
-              <br />
-              <span className="bg-gradient-to-r from-mint to-indigoAccent bg-clip-text text-transparent">
-                Launch culture.
-              </span>
-            </h1>
+                <h1 className="max-w-3xl text-4xl font-black leading-[1.06] tracking-tight sm:text-5xl lg:text-[2.65rem] xl:text-[3.3rem]">
+                  Build technology.
+                  <br />
+                  <span className="bg-gradient-to-r from-mint to-indigoAccent bg-clip-text text-transparent">
+                    Launch culture.
+                  </span>
+                </h1>
+              </div>
+
+              <div className="relative mx-auto w-32 shrink-0 sm:mx-0 sm:w-40 lg:w-36 xl:w-48">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-3 -z-10 rounded-full bg-mint/15 blur-2xl"
+                />
+                <Image
+                  src="/images/file_0000000027bc82088ee75c3deb68ff5b.png"
+                  alt="PumpTek mascot coding on a laptop"
+                  width={1331}
+                  height={1181}
+                  sizes="(max-width: 640px) 128px, (max-width: 1024px) 160px, (max-width: 1280px) 144px, 192px"
+                  priority
+                  className="h-auto w-full select-none drop-shadow-[0_12px_28px_rgba(66,230,192,0.20)]"
+                />
+              </div>
+            </div>
 
             <p className="mt-5 max-w-xl text-base leading-7 text-muted">
               PumpTek connects technology developers building real software, AI
