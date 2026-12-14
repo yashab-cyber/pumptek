@@ -4,6 +4,15 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.3.1-vercel-optional-readme] - 2026-12-14
+
+### Added & Updated
+- Deployed PumpTek to Vercel (`https://pumptek-rouge.vercel.app`, project `prj_JMuZ4Haopub9GxaoGr3lBwmm231l`) wired to Supabase (`yvicqioacuctflpxhytu`) and verified live `HTTP 200` health and page responses.
+- Created [OPTIONAL.md](./OPTIONAL.md) documenting optional server credentials (`SUPABASE_SERVICE_ROLE_KEY`, `GITHUB_TOKEN`, `SOLANA_RPC_URL`), optional SMTP/custom-domain/CSP/rate-limit upgrades, SQL advisor policy-split cleanup, Playwright E2E backlog, and Milestone 8 features.
+- Upgraded [README.md](./README.md) with live deployment links, badges, Mermaid architecture overview, visual capability/reputation tables, and full documentation index.
+
+---
+
 ## [0.3.0-docs-legal-help] - 2026-12-14
 
 ### Added & Updated
