@@ -140,5 +140,5 @@
 - `GET / PATCH /api/admin/reports` `[Implemented]` (Moderator/Admin; calls `admin_resolve_report` RPC + writes audit log)
 - `PATCH /api/admin/users` `[Implemented]` (Admin; verify/suspend/role updates + audit log)
 - `PATCH /api/admin/projects` `[Implemented]` (Moderator/Admin; featured curation & moderation status + audit log)
-- `POST /api/admin/announcements` `[Implemented]` (Admin; create platform banner announcements + audit log)
+- `GET / POST / PATCH / DELETE /api/admin/announcements` `[Implemented]` (`GET` Moderator/Admin, mutations Admin-only; publishing archives prior live banner announcements into logs, notifies all active users with `ANNOUNCEMENT` inbox alerts, and writes audit logs)
 - `POST /api/admin/reputation/rollback` `[Implemented]` (Admin; calls `admin_rollback_reputation_event` RPC with reason + audit log)

@@ -29,11 +29,30 @@ export default async function HomePage() {
   return (
     <div>
       {overview.announcements.length > 0 && (
-        <div className="border-b border-mint/20 bg-mint/5 px-4 py-2.5 text-center text-xs text-slate-200">
-          <span className="mr-2 font-semibold text-mint">
+        <div
+          className={`border-b px-4 py-2.5 text-center text-xs text-slate-200 ${
+            overview.announcements[0].severity === 'WARNING'
+              ? 'border-amber-500/30 bg-amber-500/10'
+              : overview.announcements[0].severity === 'RELEASE'
+                ? 'border-indigoAccent/30 bg-indigoAccent/10'
+                : 'border-mint/20 bg-mint/5'
+          }`}
+        >
+          <span
+            className={`mr-2 inline-block rounded px-1.5 py-0.5 text-[10px] font-bold uppercase ${
+              overview.announcements[0].severity === 'WARNING'
+                ? 'bg-amber-500/20 text-amber-300'
+                : overview.announcements[0].severity === 'RELEASE'
+                  ? 'bg-indigoAccent/20 text-indigo-300'
+                  : 'bg-mint/20 text-mint'
+            }`}
+          >
+            {overview.announcements[0].severity}
+          </span>
+          <span className="mr-2 font-semibold text-foreground">
             {overview.announcements[0].title}:
           </span>
-          <span className="text-muted">{overview.announcements[0].body}</span>
+          <span className="text-slate-300">{overview.announcements[0].body}</span>
         </div>
       )}
 

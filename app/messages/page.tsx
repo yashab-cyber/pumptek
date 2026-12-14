@@ -23,7 +23,7 @@ export default async function MessagesPage({
   const params = await searchParams;
   const supabase = await createClient();
 
-  const [myPartRes, blocksRes] = await Promise.all([
+  const [myPartRes, blocksRes, usersRes] = await Promise.all([
     supabase
       .from('conversation_participants')
       .select('conversation_id')
@@ -32,31 +32,70 @@ export default async function MessagesPage({
       .from('user_blocks')
       .select('blocked_id')
       .eq('blocker_id', actor.authUser.id),
+    supabase
+      .from('users')
+      .select(
+        'id, username, display_name, avatar_url, primary_role, is_verified'
+      )
+      .is('deleted_at', null)
+      .eq('is_suspended', false)
+      .neq('id', actor.authUser.id)
+      .order('onboarding_completed', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(40),
   ]);
 
+  const blockedUserIds = (blocksRes.data ?? []).map((b) => b.blocked_id);
   const convIds = (myPartRes.data ?? []).map((r) => r.conversation_id);
-  const conversations = convIds.length
-    ? (
-        await supabase
+
+  const [convRes, latestMsgsRes] = convIds.length
+    ? await Promise.all([
+        supabase
           .from('conversations')
           .select(
             `
             id, last_message_at,
             participants:conversation_participants(
               user_id, last_read_at,
-              user:users!conversation_participants_user_id_fkey(id, username, display_name, primary_role)
+              user:users!conversation_participants_user_id_fkey(id, username, display_name, avatar_url, primary_role, is_verified)
             )
           `
           )
           .in('id', convIds)
-          .order('last_message_at', { ascending: false })
-      ).data ?? []
-    : [];
+          .order('last_message_at', { ascending: false }),
+        supabase
+          .from('messages')
+          .select('id, conversation_id, sender_id, body, created_at')
+          .in('conversation_id', convIds)
+          .is('deleted_at', null)
+          .order('created_at', { ascending: false })
+          .limit(Math.min(convIds.length * 4, 200)),
+      ])
+    : [{ data: [] }, { data: [] }];
 
+  const latestByConversation = new Map<
+    string,
+    { id: string; sender_id: string; body: string; created_at: string }
+  >();
+  for (const msg of latestMsgsRes.data ?? []) {
+    if (!latestByConversation.has(msg.conversation_id)) {
+      latestByConversation.set(msg.conversation_id, {
+        id: msg.id,
+        sender_id: msg.sender_id,
+        body: msg.body,
+        created_at: msg.created_at,
+      });
+    }
+  }
+
+  const conversations = (convRes.data ?? []).map((conv) => ({
+    ...conv,
+    last_message: latestByConversation.get(conv.id) ?? null,
+  }));
+
+  // Only pre-open a thread when explicitly navigated via ?c=<conversationId>
   const activeId =
-    params.c && convIds.includes(params.c)
-      ? params.c
-      : conversations[0]?.id ?? null;
+    params.c && convIds.includes(params.c) ? params.c : null;
 
   const initialMessages = activeId
     ? (
@@ -70,25 +109,42 @@ export default async function MessagesPage({
       ).data ?? []
     : [];
 
+  if (activeId) {
+    await supabase
+      .from('conversation_participants')
+      .update({ last_read_at: new Date().toISOString() })
+      .eq('conversation_id', activeId)
+      .eq('user_id', actor.authUser.id);
+  }
+
+  const discoverUsers = (usersRes.data ?? []).filter(
+    (u) => !blockedUserIds.includes(u.id)
+  );
+
   return (
-    <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.2em] text-mint">
-          Direct Messaging
-        </p>
-        <h1 className="mt-1 text-3xl font-bold text-foreground">Messages</h1>
+    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-mint">
+            Direct Messaging
+          </p>
+          <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
+            Messages
+          </h1>
+        </div>
       </div>
 
       <MessagesClient
         currentUserId={actor.authUser.id}
-        conversations={
+        initialConversations={
           conversations as unknown as React.ComponentProps<
             typeof MessagesClient
-          >['conversations']
+          >['initialConversations']
         }
+        discoverUsers={discoverUsers}
         initialActiveId={activeId}
         initialMessages={initialMessages}
-        blockedUserIds={(blocksRes.data ?? []).map((b) => b.blocked_id)}
+        blockedUserIds={blockedUserIds}
       />
     </div>
   );

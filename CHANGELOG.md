@@ -4,6 +4,21 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.5.0-announcements-messages-notifications] - 2026-12-14
+
+### Added & Improved
+- **Admin Announcements Lifecycle & Broadcasts:**
+  - Added migration [20261214001000_announcements_archive_and_notify.sql](./supabase/migrations/20261214001000_announcements_archive_and_notify.sql) (`updated_at`, `archive_previous_announcements()` trigger moving prior active banners into Announcement Logs when publishing a new live announcement, and `notify_users_on_announcement()` broadcasting `ANNOUNCEMENT` notifications to active users).
+  - Implemented `GET`, `POST`, `PATCH`, and `DELETE` endpoints in [app/api/admin/announcements/route.ts](./app/api/admin/announcements/route.ts) with audited log writes, and upgraded [admin-console.tsx](./components/admin/admin-console.tsx) with separate Current Live Announcement vs Announcement Logs sections, Edit dialog, Move to Logs / Make Live toggle, Delete confirmation dialog, and explicit error alerts.
+  - Updated [home.service.ts](./lib/services/home.service.ts) and [app/page.tsx](./app/page.tsx) to show only the latest active announcement ordered by `starts_at desc, created_at desc`.
+- **Social Direct Messaging Inbox Redesign:**
+  - Redesigned [messages-client.tsx](./components/messages/messages-client.tsx), [app/messages/page.tsx](./app/messages/page.tsx), and [app/api/conversations/route.ts](./app/api/conversations/route.ts) into a two-pane social chat layout showing the conversation user list first (`Chats`, avatars, latest message previews, unread dots, live search, `New chat` dialog), opening threads on selection or via `?c=<id>`, supporting mobile back navigation and Enter-to-send, plus unit tests in [messages-client.test.tsx](./tests/unit/messages-client.test.tsx).
+- **Comprehensive Event-Driven User Notifications:**
+  - Added migrations [20261214001100_comprehensive_user_notifications.sql](./supabase/migrations/20261214001100_comprehensive_user_notifications.sql) and [20261214001200_fix_comment_notify_record_vars.sql](./supabase/migrations/20261214001200_fix_comment_notify_record_vars.sql) adding `notifications_user_created_idx`, block/active-account guards, and triggers across `follows`, `project_follows`, `project_votes`, `comments` (+ `@username` mentions), `discussions`, `reactions`, `project_milestones`, `collaboration_activities` (all types including milestones & progress updates), `token_launches`, `user_achievements`, profile verification/role changes, project moderation/featuring, and report resolutions.
+  - Upgraded [notifications-list.tsx](./components/notifications/notifications-list.tsx) with filter tabs (`All`, `Unread`, `Proposals & Collabs`, `Messages`, `Follows & Comments`, `Launches & System`), color-coded type badges, auto-mark-read link opens, Realtime `INSERT` + `UPDATE` syncing, and error handling in [app/api/notifications/route.ts](./app/api/notifications/route.ts); made recent notifications clickable in [dashboard-client.tsx](./components/dashboard/dashboard-client.tsx); added unit tests in [notifications-list.test.tsx](./tests/unit/notifications-list.test.tsx).
+
+---
+
 ## [0.4.0-x-accounts] - 2026-12-14
 
 ### Added

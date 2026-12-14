@@ -41,17 +41,25 @@ export async function PATCH(request: Request) {
   const now = new Date().toISOString();
 
   if (parsed.data.notificationId) {
-    await supabase
+    const { error } = await supabase
       .from('notifications')
       .update({ read_at: now })
       .eq('id', parsed.data.notificationId)
       .eq('user_id', actor.authUser.id);
+
+    if (error) {
+      return apiError('Failed to update notification.', 'INTERNAL_ERROR', 500);
+    }
   } else {
-    await supabase
+    const { error } = await supabase
       .from('notifications')
       .update({ read_at: now })
       .eq('user_id', actor.authUser.id)
       .is('read_at', null);
+
+    if (error) {
+      return apiError('Failed to update notifications.', 'INTERNAL_ERROR', 500);
+    }
   }
 
   return apiSuccess({ updated: true });

@@ -29,7 +29,7 @@ export async function GET() {
       id, last_message_at,
       participants:conversation_participants(
         user_id, last_read_at,
-        user:users!conversation_participants_user_id_fkey(id, username, display_name, avatar_url, primary_role)
+        user:users!conversation_participants_user_id_fkey(id, username, display_name, avatar_url, primary_role, is_verified)
       )
     `
     )
@@ -78,5 +78,19 @@ export async function POST(request: Request) {
     return apiError(error.message, status === 403 ? 'FORBIDDEN' : 'INVALID_STATE', status);
   }
 
-  return apiSuccess({ conversationId }, undefined, 201);
+  const { data: conversation } = await supabase
+    .from('conversations')
+    .select(
+      `
+      id, last_message_at,
+      participants:conversation_participants(
+        user_id, last_read_at,
+        user:users!conversation_participants_user_id_fkey(id, username, display_name, avatar_url, primary_role, is_verified)
+      )
+    `
+    )
+    .eq('id', conversationId)
+    .maybeSingle();
+
+  return apiSuccess({ conversationId, conversation }, undefined, 201);
 }

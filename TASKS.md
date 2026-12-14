@@ -47,8 +47,8 @@ Priorities: `P0` (Critical Foundation) | `P1` (Core Product) | `P2` (Enhancement
 | ID | Description | Priority | Status | Dependencies | Acceptance Criteria |
 | --- | --- | --- | --- | --- | --- |
 | PT-017 | Community System (`/community`, `/community/[id]`) — Discussions, Questions, Polls (1 vote/user), Comments, Reactions, Bookmarks, Reports | P1 | DONE | PT-007 | Full CRUD + poll voting + reactions + bookmarks + report flags implemented with Zod + RLS. |
-| PT-018 | Direct Messaging (`/messages`, `/api/conversations/**`) via Supabase Realtime + Blocking (`/api/users/[id]/block`) | P1 | DONE | PT-007 | Real-time 1:1 conversations, read receipts, blocking enforced in both RPC/RLS and API. |
-| PT-019 | Notification Center (`/notifications` + navbar realtime badge + `/api/notifications`) & DB Notification Triggers | P1 | DONE | PT-015, PT-017, PT-018 | Real-time notifications for messages, collaboration activities, comments, proposals, and announcements. |
+| PT-018 | Direct Messaging (`/messages`, `/api/conversations/**`) via Supabase Realtime + Blocking (`/api/users/[id]/block`) | P1 | DONE | PT-007 | Social two-pane DM inbox (conversation list first, `New chat` modal, search, previews, unread indicators, mobile back nav), realtime messages, and blocking enforced in both RPC/RLS and API. |
+| PT-019 | Notification Center (`/notifications` + navbar realtime badge + `/api/notifications`) & DB Notification Triggers | P1 | DONE | PT-015, PT-017, PT-018 | Real-time categorized notifications for follows, project votes/follows/milestones, proposals/revisions/approvals/updates, comments/replies/`@mentions`, reactions, messages, launches, achievements, verification/moderation, report resolutions, and live announcements. |
 | PT-020 | Role-Aware Personal Dashboard (`/dashboard`) | P1 | DONE | PT-009, PT-015, PT-018, PT-019 | Queries authenticated user's projects, collaborations, launches, saved projects, reputation, achievements, wallets, and profile settings. |
 
 ---
@@ -75,7 +75,7 @@ Priorities: `P0` (Critical Foundation) | `P1` (Core Product) | `P2` (Enhancement
 
 | ID | Description | Priority | Status | Dependencies | Acceptance Criteria |
 | --- | --- | --- | --- | --- | --- |
-| PT-025 | Admin & Moderator Console (`/admin`, `/api/admin/**`) — Reports, Account Suspension/Verification, Project Moderation/Featured Curation, Announcements, Reputation Rollback, Audit Logs | P1 | DONE | PT-017, PT-022, PT-023 | Non-admins receive 403/RLS denial; sensitive actions append to `audit_logs`. |
+| PT-025 | Admin & Moderator Console (`/admin`, `/api/admin/**`) — Reports, Account Suspension/Verification, Project Moderation/Featured Curation, Announcements (Edit/Delete/Logs/Broadcast), Reputation Rollback, Audit Logs | P1 | DONE | PT-017, PT-022, PT-023 | Non-admins receive 403/RLS denial; sensitive actions append to `audit_logs`; publishing a new announcement archives prior active banners to Announcement Logs and broadcasts `ANNOUNCEMENT` notifications. |
 | PT-026 | Security Headers (`X-Frame-Options`, `nosniff`, `Referrer-Policy`, `Permissions-Policy`), Rate Limiting, Vitest Unit/Security/RLS Suites & Playwright E2E Suite | P0 | IN_PROGRESS | PT-025 | Unit, UI, API security guard, and live Supabase RLS tests pass; **remaining:** Playwright E2E browser suite, optional CSP header policy, and optional SQL Editor cleanup of 5 permissive-policy performance warnings. |
 | PT-031 | Complete Product/Technical/Ops Documentation (`README.md`, `PRD.md`, `TRD.md`, `DEPLOYMENT.md`, `RUNBOOK.md`, `TESTING.md`) and `/privacy`, `/terms`, `/help` Pages | P1 | DONE | PT-025 | Docs match actual repository routes/contracts; `/privacy`, `/terms`, and searchable `/help` routes render cleanly and link from footer, auth forms, and mobile drawer. |
 

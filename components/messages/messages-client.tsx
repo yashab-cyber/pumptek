@@ -1,14 +1,36 @@
 'use client';
 
 import * as React from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import type { Route } from 'next';
 import { useRouter } from 'next/navigation';
-import { Ban, MessageSquare, Send, ShieldAlert } from 'lucide-react';
+import {
+  Ban,
+  CheckCircle2,
+  ChevronLeft,
+  MessageSquare,
+  Search,
+  Send,
+  ShieldAlert,
+  SquarePen,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { formatRelativeDate } from '@/lib/utils';
+import { cn, formatRelativeDate } from '@/lib/utils';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/dialog';
+import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/states';
 import { useToast } from '@/components/ui/toast';
+
+export type MessagingUser = {
+  id: string;
+  username: string | null;
+  display_name: string | null;
+  avatar_url: string | null;
+  primary_role: string;
+  is_verified?: boolean;
+};
 
 type ConversationSummary = {
   id: string;
@@ -16,13 +38,14 @@ type ConversationSummary = {
   participants: Array<{
     user_id: string;
     last_read_at: string;
-    user: {
-      id: string;
-      username: string | null;
-      display_name: string | null;
-      primary_role: string;
-    } | null;
+    user: MessagingUser | null;
   }>;
+  last_message: {
+    id: string;
+    sender_id: string;
+    body: string;
+    created_at: string;
+  } | null;
 };
 
 type MessageItem = {
@@ -33,15 +56,56 @@ type MessageItem = {
   created_at: string;
 };
 
+function UserAvatar({
+  user,
+  size = 40,
+}: {
+  user: Pick<MessagingUser, 'display_name' | 'username' | 'avatar_url'> | null;
+  size?: 32 | 40;
+}) {
+  const name = user?.display_name ?? user?.username ?? 'Member';
+  const initial = name.slice(0, 1).toUpperCase();
+  const dimClass = size === 32 ? 'h-8 w-8 text-xs' : 'h-10 w-10 text-sm';
+
+  if (user?.avatar_url) {
+    return (
+      <Image
+        src={user.avatar_url}
+        alt={name}
+        width={size}
+        height={size}
+        unoptimized
+        className={cn(
+          dimClass,
+          'shrink-0 rounded-full border border-line object-cover bg-ink'
+        )}
+      />
+    );
+  }
+
+  return (
+    <div
+      className={cn(
+        dimClass,
+        'grid shrink-0 place-items-center rounded-full border border-mint/30 bg-mint/10 font-bold text-mint'
+      )}
+    >
+      {initial}
+    </div>
+  );
+}
+
 export function MessagesClient({
   currentUserId,
-  conversations,
+  initialConversations,
+  discoverUsers,
   initialActiveId,
   initialMessages,
   blockedUserIds: initialBlocked,
 }: {
   currentUserId: string;
-  conversations: ConversationSummary[];
+  initialConversations: ConversationSummary[];
+  discoverUsers: MessagingUser[];
   initialActiveId: string | null;
   initialMessages: MessageItem[];
   blockedUserIds: string[];
@@ -49,15 +113,39 @@ export function MessagesClient({
   const router = useRouter();
   const { toast } = useToast();
 
+  const [conversations, setConversations] =
+    React.useState<ConversationSummary[]>(initialConversations);
   const [activeId, setActiveId] = React.useState<string | null>(
     initialActiveId
   );
   const [messages, setMessages] = React.useState<MessageItem[]>(initialMessages);
   const [loadingThread, setLoadingThread] = React.useState(false);
+  const [searchQuery, setSearchQuery] = React.useState('');
   const [draft, setDraft] = React.useState('');
   const [sending, setSending] = React.useState(false);
   const [blockedIds, setBlockedIds] = React.useState<string[]>(initialBlocked);
   const [blockDialogOpen, setBlockDialogOpen] = React.useState(false);
+
+  const [newChatOpen, setNewChatOpen] = React.useState(false);
+  const [userFilter, setUserFilter] = React.useState('');
+  const [startingUserId, setStartingUserId] = React.useState<string | null>(
+    null
+  );
+
+  const activeIdRef = React.useRef<string | null>(activeId);
+  const messagesEndRef = React.useRef<HTMLDivElement | null>(null);
+
+  React.useEffect(() => {
+    activeIdRef.current = activeId;
+  }, [activeId]);
+
+  React.useEffect(() => {
+    if (!activeId) return;
+    messagesEndRef.current?.scrollIntoView?.({
+      behavior: 'smooth',
+      block: 'end',
+    });
+  }, [activeId, messages.length]);
 
   const activeConv = conversations.find((c) => c.id === activeId) ?? null;
   const otherParticipant = activeConv?.participants.find(
@@ -67,38 +155,109 @@ export function MessagesClient({
     ? blockedIds.includes(otherParticipant.user_id)
     : false;
 
+  const markConversationReadLocally = React.useCallback(
+    (conversationId: string) => {
+      const nowIso = new Date().toISOString();
+      setConversations((prev) =>
+        prev.map((conv) => {
+          if (conv.id !== conversationId) return conv;
+          return {
+            ...conv,
+            participants: conv.participants.map((p) =>
+              p.user_id === currentUserId ? { ...p, last_read_at: nowIso } : p
+            ),
+          };
+        })
+      );
+    },
+    [currentUserId]
+  );
+
   async function selectConversation(id: string) {
     setActiveId(id);
     setLoadingThread(true);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', `/messages?c=${id}`);
+    }
     try {
       const res = await fetch(`/api/conversations/${id}/messages`);
       const json = await res.json();
       if (res.ok) {
-        setMessages(json.data);
+        const fetched = (json.data ?? []) as MessageItem[];
+        setMessages(fetched);
+        markConversationReadLocally(id);
+      } else {
+        toast({
+          title: 'Could not load conversation',
+          description: json.error ?? 'Try again.',
+          tone: 'error',
+        });
       }
     } finally {
       setLoadingThread(false);
     }
   }
 
+  function backToConversationList() {
+    setActiveId(null);
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(null, '', '/messages');
+    }
+  }
+
+  // Subscribe to realtime messages across user's conversations
   React.useEffect(() => {
-    if (!activeId) return;
     const supabase = createClient();
     const channel = supabase
-      .channel(`messages:${activeId}`)
+      .channel(`user-messages:${currentUserId}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'messages',
-          filter: `conversation_id=eq.${activeId}`,
         },
         (payload) => {
-          const next = payload.new as MessageItem;
-          setMessages((prev) =>
-            prev.some((m) => m.id === next.id) ? prev : [...prev, next]
-          );
+          const incoming = payload.new as MessageItem;
+          const isOpenThread = activeIdRef.current === incoming.conversation_id;
+
+          setConversations((prev) => {
+            const exists = prev.some((c) => c.id === incoming.conversation_id);
+            if (!exists) return prev;
+            const nowIso = new Date().toISOString();
+            const updated = prev.map((c) => {
+              if (c.id !== incoming.conversation_id) return c;
+              return {
+                ...c,
+                last_message_at: incoming.created_at,
+                last_message: {
+                  id: incoming.id,
+                  sender_id: incoming.sender_id,
+                  body: incoming.body,
+                  created_at: incoming.created_at,
+                },
+                participants:
+                  isOpenThread || incoming.sender_id === currentUserId
+                    ? c.participants.map((p) =>
+                        p.user_id === currentUserId
+                          ? { ...p, last_read_at: nowIso }
+                          : p
+                      )
+                    : c.participants,
+              };
+            });
+            return [...updated].sort(
+              (a, b) =>
+                new Date(b.last_message_at).getTime() -
+                new Date(a.last_message_at).getTime()
+            );
+          });
+
+          if (isOpenThread) {
+            setMessages((prev) =>
+              prev.some((m) => m.id === incoming.id) ? prev : [...prev, incoming]
+            );
+          }
         }
       )
       .subscribe();
@@ -106,11 +265,11 @@ export function MessagesClient({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [activeId]);
+  }, [currentUserId]);
 
-  async function sendMessage(event: React.FormEvent) {
-    event.preventDefault();
-    if (!activeId || !draft.trim()) return;
+  async function sendMessage(event?: React.FormEvent) {
+    event?.preventDefault();
+    if (!activeId || !draft.trim() || sending || isBlocked) return;
     setSending(true);
     try {
       const res = await fetch(`/api/conversations/${activeId}/messages`, {
@@ -127,12 +286,79 @@ export function MessagesClient({
         });
         return;
       }
+      const created = json.data as MessageItem;
+      const nowIso = new Date().toISOString();
       setMessages((prev) =>
-        prev.some((m) => m.id === json.data.id) ? prev : [...prev, json.data]
+        prev.some((m) => m.id === created.id) ? prev : [...prev, created]
       );
+      setConversations((prev) => {
+        const updated = prev.map((c) =>
+          c.id === activeId
+            ? {
+                ...c,
+                last_message_at: created.created_at,
+                last_message: {
+                  id: created.id,
+                  sender_id: created.sender_id,
+                  body: created.body,
+                  created_at: created.created_at,
+                },
+                participants: c.participants.map((p) =>
+                  p.user_id === currentUserId
+                    ? { ...p, last_read_at: nowIso }
+                    : p
+                ),
+              }
+            : c
+        );
+        return [...updated].sort(
+          (a, b) =>
+            new Date(b.last_message_at).getTime() -
+            new Date(a.last_message_at).getTime()
+        );
+      });
       setDraft('');
     } finally {
       setSending(false);
+    }
+  }
+
+  async function startChatWithUser(recipientUserId: string) {
+    setStartingUserId(recipientUserId);
+    try {
+      const res = await fetch('/api/conversations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipientUserId }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast({
+          title: 'Could not start chat',
+          description: json.error ?? 'Conversation unavailable.',
+          tone: 'error',
+        });
+        return;
+      }
+
+      const conversationId = json.data.conversationId as string;
+      const hydrated = json.data.conversation as Omit<
+        ConversationSummary,
+        'last_message'
+      > | null;
+
+      if (hydrated) {
+        setConversations((prev) => {
+          if (prev.some((c) => c.id === hydrated.id)) return prev;
+          return [{ ...hydrated, last_message: null }, ...prev];
+        });
+      }
+
+      setNewChatOpen(false);
+      setUserFilter('');
+      await selectConversation(conversationId);
+    } finally {
+      setStartingUserId(null);
     }
   }
 
@@ -170,153 +396,452 @@ export function MessagesClient({
     }
   }
 
-  if (conversations.length === 0) {
-    return (
-      <EmptyState
-        icon={MessageSquare}
-        title="No direct conversations yet"
-        description="Visit any Developer or Pump.fun Creator profile and click Message to start a 1:1 conversation."
-      />
-    );
-  }
+  const filteredConversations = React.useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return conversations;
+    return conversations.filter((conv) => {
+      const partner = conv.participants.find(
+        (p) => p.user_id !== currentUserId
+      )?.user;
+      const name = (partner?.display_name ?? '').toLowerCase();
+      const uname = (partner?.username ?? '').toLowerCase();
+      const snippet = (conv.last_message?.body ?? '').toLowerCase();
+      return name.includes(q) || uname.includes(q) || snippet.includes(q);
+    });
+  }, [conversations, currentUserId, searchQuery]);
+
+  const filteredDiscoverUsers = React.useMemo(() => {
+    const q = userFilter.trim().toLowerCase();
+    if (!q) return discoverUsers;
+    return discoverUsers.filter((u) => {
+      const name = (u.display_name ?? '').toLowerCase();
+      const uname = (u.username ?? '').toLowerCase();
+      return name.includes(q) || uname.includes(q);
+    });
+  }, [discoverUsers, userFilter]);
 
   return (
-    <div className="grid min-h-[540px] overflow-hidden rounded-3xl border border-line bg-panel md:grid-cols-[280px_1fr]">
-      <aside className="border-b border-line md:border-b-0 md:border-r">
-        <div className="border-b border-line px-4 py-3 text-xs font-semibold uppercase tracking-wider text-muted">
-          Conversations ({conversations.length})
-        </div>
-        <div className="divide-y divide-line/60">
-          {conversations.map((conv) => {
-            const partner = conv.participants.find(
-              (p) => p.user_id !== currentUserId
-            );
-            const selected = conv.id === activeId;
-            return (
-              <button
-                key={conv.id}
-                type="button"
-                onClick={() => selectConversation(conv.id)}
-                className={`w-full px-4 py-3.5 text-left transition ${
-                  selected ? 'bg-elevated' : 'hover:bg-white/[0.03]'
-                }`}
-              >
-                <p className="truncate text-sm font-semibold text-foreground">
-                  {partner?.user?.display_name ??
-                    partner?.user?.username ??
-                    'Member'}
-                </p>
-                <p className="mt-0.5 flex items-center justify-between text-[11px] text-muted">
-                  <span>{partner?.user?.primary_role ?? 'USER'}</span>
-                  <span>{formatRelativeDate(conv.last_message_at)}</span>
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </aside>
-
-      <div className="flex flex-col">
-        {activeConv && otherParticipant ? (
-          <>
-            <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-              <div>
-                <p className="text-sm font-semibold text-foreground">
-                  {otherParticipant.user?.display_name ??
-                    otherParticipant.user?.username ??
-                    'Member'}
-                </p>
-                <p className="text-[11px] text-muted">
-                  Realtime encrypted TLS channel · Direct message
-                </p>
-              </div>
+    <>
+      <div className="grid h-[calc(100vh-12rem)] min-h-[540px] max-h-[760px] overflow-hidden rounded-3xl border border-line bg-panel shadow-card md:grid-cols-[330px_1fr]">
+        {/* Left Sidebar: User Conversations List */}
+        <aside
+          className={cn(
+            'flex min-h-0 flex-col border-line md:border-r',
+            activeId ? 'hidden md:flex' : 'flex'
+          )}
+        >
+          <div className="border-b border-line p-4 space-y-3">
+            <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={reportConversation}
-                >
-                  <ShieldAlert size={13} />
-                  Report
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() =>
-                    isBlocked ? toggleBlock() : setBlockDialogOpen(true)
-                  }
-                >
-                  <Ban size={13} />
-                  {isBlocked ? 'Unblock' : 'Block'}
-                </Button>
+                <span className="text-sm font-semibold text-foreground">
+                  Chats
+                </span>
+                <Badge tone="default">{conversations.length}</Badge>
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setNewChatOpen(true)}
+              >
+                <SquarePen size={13} />
+                New chat
+              </Button>
             </div>
 
-            <div className="flex-1 space-y-3 overflow-y-auto p-5 max-h-[420px]">
-              {loadingThread ? (
-                <p className="text-xs text-muted">Loading messages…</p>
-              ) : messages.length === 0 ? (
-                <p className="text-sm text-muted">
-                  No messages yet. Say hello to start collaborating.
+            <div className="relative">
+              <Search
+                size={14}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search users or messages…"
+                aria-label="Search conversations"
+                className="w-full rounded-xl border border-line bg-ink/80 py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto divide-y divide-line/50">
+            {filteredConversations.length === 0 ? (
+              <div className="flex h-full flex-col items-center justify-center p-6 text-center">
+                <MessageSquare size={26} className="text-muted" />
+                <p className="mt-3 text-sm font-medium text-foreground">
+                  {conversations.length === 0
+                    ? 'No conversations yet'
+                    : 'No matching chats'}
                 </p>
-              ) : (
-                messages.map((msg) => {
-                  const mine = msg.sender_id === currentUserId;
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`flex ${mine ? 'justify-end' : 'justify-start'}`}
-                    >
-                      <div
-                        className={`max-w-[78%] rounded-2xl px-4 py-2.5 text-sm ${
-                          mine
-                            ? 'bg-mint text-ink font-medium'
-                            : 'border border-line bg-ink text-slate-200'
-                        }`}
-                      >
-                        <p className="whitespace-pre-wrap">{msg.body}</p>
-                        <p
-                          className={`mt-1 text-[10px] ${
-                            mine ? 'text-ink/70' : 'text-muted'
-                          }`}
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  {conversations.length === 0
+                    ? 'Start a chat with any developer or Pump.fun creator.'
+                    : 'Try another name or @username.'}
+                </p>
+                {conversations.length === 0 && (
+                  <Button
+                    type="button"
+                    size="sm"
+                    className="mt-4"
+                    onClick={() => setNewChatOpen(true)}
+                  >
+                    <SquarePen size={13} />
+                    Start a conversation
+                  </Button>
+                )}
+              </div>
+            ) : (
+              filteredConversations.map((conv) => {
+                const partnerParticipant = conv.participants.find(
+                  (p) => p.user_id !== currentUserId
+                );
+                const myParticipant = conv.participants.find(
+                  (p) => p.user_id === currentUserId
+                );
+                const partner = partnerParticipant?.user ?? null;
+                const selected = conv.id === activeId;
+                const lastMsg = conv.last_message;
+                const hasUnread = Boolean(
+                  lastMsg &&
+                    lastMsg.sender_id !== currentUserId &&
+                    myParticipant &&
+                    new Date(lastMsg.created_at).getTime() >
+                      new Date(myParticipant.last_read_at).getTime()
+                );
+
+                return (
+                  <button
+                    key={conv.id}
+                    type="button"
+                    onClick={() => selectConversation(conv.id)}
+                    className={cn(
+                      'flex w-full items-center gap-3 px-4 py-3.5 text-left transition',
+                      selected
+                        ? 'bg-elevated border-l-2 border-l-mint'
+                        : 'hover:bg-white/[0.03]'
+                    )}
+                  >
+                    <div className="relative">
+                      <UserAvatar user={partner} size={40} />
+                      {hasUnread && (
+                        <span
+                          aria-label="Unread message"
+                          className="absolute -right-0.5 -top-0.5 h-3 w-3 rounded-full border-2 border-panel bg-mint"
+                        />
+                      )}
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={cn(
+                            'inline-flex min-w-0 items-center gap-1 truncate text-sm text-foreground',
+                            hasUnread ? 'font-bold' : 'font-semibold'
+                          )}
                         >
-                          {formatRelativeDate(msg.created_at)}
+                          <span className="truncate">
+                            {partner?.display_name ??
+                              partner?.username ??
+                              'Member'}
+                          </span>
+                          {partner?.is_verified && (
+                            <CheckCircle2
+                              size={12}
+                              className="shrink-0 text-mint"
+                            />
+                          )}
+                        </span>
+                        <span className="shrink-0 text-[10px] text-muted">
+                          {formatRelativeDate(
+                            lastMsg?.created_at ?? conv.last_message_at
+                          )}
+                        </span>
+                      </div>
+
+                      <div className="mt-0.5 flex items-center justify-between gap-2">
+                        <p
+                          className={cn(
+                            'truncate text-xs',
+                            hasUnread
+                              ? 'font-medium text-slate-200'
+                              : 'text-muted'
+                          )}
+                        >
+                          {lastMsg
+                            ? `${lastMsg.sender_id === currentUserId ? 'You: ' : ''}${lastMsg.body}`
+                            : partner?.username
+                              ? `@${partner.username} · Start chatting`
+                              : 'Say hello to start chatting'}
                         </p>
                       </div>
                     </div>
-                  );
-                })
-              )}
-            </div>
-
-            <form
-              onSubmit={sendMessage}
-              className="flex gap-2 border-t border-line p-4"
-            >
-              <input
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                disabled={isBlocked}
-                placeholder={
-                  isBlocked
-                    ? 'You blocked this user. Unblock to message.'
-                    : 'Type a message…'
-                }
-                className="flex-1 rounded-xl border border-line bg-ink/80 px-3.5 py-2.5 text-sm text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none disabled:opacity-50"
-                required
-              />
-              <Button type="submit" loading={sending} disabled={isBlocked}>
-                <Send size={14} />
-                Send
-              </Button>
-            </form>
-          </>
-        ) : (
-          <div className="grid flex-1 place-items-center p-8 text-sm text-muted">
-            Select a conversation to view messages.
+                  </button>
+                );
+              })
+            )}
           </div>
-        )}
+        </aside>
+
+        {/* Right Panel: Selected User Message Thread */}
+        <section
+          className={cn(
+            'flex min-h-0 flex-col bg-ink/30',
+            !activeId ? 'hidden md:flex' : 'flex'
+          )}
+        >
+          {activeConv && otherParticipant ? (
+            <>
+              {/* Thread Header */}
+              <div className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-3 sm:px-5">
+                <div className="flex min-w-0 items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={backToConversationList}
+                    aria-label="Back to conversations"
+                    className="rounded-lg border border-line p-1.5 text-muted hover:text-foreground md:hidden"
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+
+                  <UserAvatar user={otherParticipant.user} size={40} />
+
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      {otherParticipant.user?.username ? (
+                        <Link
+                          href={`/u/${otherParticipant.user.username}` as Route}
+                          className="truncate text-sm font-semibold text-foreground hover:text-mint"
+                        >
+                          {otherParticipant.user.display_name ??
+                            otherParticipant.user.username}
+                        </Link>
+                      ) : (
+                        <span className="truncate text-sm font-semibold text-foreground">
+                          {otherParticipant.user?.display_name ?? 'Member'}
+                        </span>
+                      )}
+                      {otherParticipant.user?.is_verified && (
+                        <CheckCircle2 size={13} className="shrink-0 text-mint" />
+                      )}
+                      <Badge tone="default">
+                        {otherParticipant.user?.primary_role ?? 'MEMBER'}
+                      </Badge>
+                    </div>
+                    <p className="truncate text-[11px] text-muted">
+                      {otherParticipant.user?.username
+                        ? `@${otherParticipant.user.username} · `
+                        : ''}
+                      Realtime direct message
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={reportConversation}
+                  >
+                    <ShieldAlert size={13} />
+                    <span className="hidden sm:inline">Report</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() =>
+                      isBlocked ? toggleBlock() : setBlockDialogOpen(true)
+                    }
+                  >
+                    <Ban size={13} />
+                    <span>{isBlocked ? 'Unblock' : 'Block'}</span>
+                  </Button>
+                </div>
+              </div>
+
+              {/* Scrollable Messages */}
+              <div className="flex-1 overflow-y-auto px-4 py-5 space-y-3 sm:px-6">
+                {loadingThread ? (
+                  <div className="flex h-full items-center justify-center text-xs text-muted">
+                    Loading conversation…
+                  </div>
+                ) : messages.length === 0 ? (
+                  <div className="flex h-full flex-col items-center justify-center text-center">
+                    <UserAvatar user={otherParticipant.user} size={40} />
+                    <p className="mt-3 text-sm font-semibold text-foreground">
+                      Start chatting with{' '}
+                      {otherParticipant.user?.display_name ??
+                        otherParticipant.user?.username ??
+                        'this user'}
+                    </p>
+                    <p className="mt-1 max-w-xs text-xs text-muted">
+                      Send a message below to discuss a project, launch plan, or
+                      collaboration proposal.
+                    </p>
+                  </div>
+                ) : (
+                  messages.map((msg) => {
+                    const mine = msg.sender_id === currentUserId;
+                    return (
+                      <div
+                        key={msg.id}
+                        className={cn(
+                          'flex items-end gap-2',
+                          mine ? 'justify-end' : 'justify-start'
+                        )}
+                      >
+                        {!mine && (
+                          <UserAvatar user={otherParticipant.user} size={32} />
+                        )}
+                        <div
+                          className={cn(
+                            'max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-sm sm:max-w-[68%]',
+                            mine
+                              ? 'rounded-br-sm bg-mint text-ink font-medium'
+                              : 'rounded-bl-sm border border-line bg-panel text-slate-200'
+                          )}
+                        >
+                          <p className="whitespace-pre-wrap break-words leading-relaxed">
+                            {msg.body}
+                          </p>
+                          <p
+                            className={cn(
+                              'mt-1 text-[10px]',
+                              mine
+                                ? 'text-right text-ink/70'
+                                : 'text-muted'
+                            )}
+                          >
+                            {formatRelativeDate(msg.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+                <div ref={messagesEndRef} />
+              </div>
+
+              {/* Message Composer */}
+              <form
+                onSubmit={sendMessage}
+                className="flex items-end gap-2 border-t border-line bg-panel p-3 sm:p-4"
+              >
+                <textarea
+                  rows={1}
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      void sendMessage();
+                    }
+                  }}
+                  disabled={isBlocked}
+                  placeholder={
+                    isBlocked
+                      ? 'You blocked this user. Unblock to message.'
+                      : 'Write a message… (Enter to send, Shift+Enter for new line)'
+                  }
+                  className="max-h-32 min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-ink/80 px-3.5 py-2.5 text-sm text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none disabled:opacity-50"
+                />
+                <Button
+                  type="submit"
+                  loading={sending}
+                  disabled={isBlocked || !draft.trim()}
+                >
+                  <Send size={14} />
+                  Send
+                </Button>
+              </form>
+            </>
+          ) : (
+            <div className="flex flex-1 items-center justify-center p-8">
+              <EmptyState
+                icon={MessageSquare}
+                title="Select a user to view messages"
+                description="Choose a conversation from the list on the left—or start a new 1:1 chat with any developer or Pump.fun creator."
+                action={
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setNewChatOpen(true)}
+                  >
+                    <SquarePen size={14} />
+                    Start a new chat
+                  </Button>
+                }
+              />
+            </div>
+          )}
+        </section>
       </div>
+
+      {/* New Chat Picker Modal */}
+      <Dialog
+        open={newChatOpen}
+        onClose={() => setNewChatOpen(false)}
+        title="Start a Conversation"
+        description="Select any active developer, creator, or community member to message."
+      >
+        <div className="space-y-4">
+          <div className="relative">
+            <Search
+              size={14}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted"
+            />
+            <input
+              type="search"
+              value={userFilter}
+              onChange={(e) => setUserFilter(e.target.value)}
+              placeholder="Filter members by name or @username…"
+              className="w-full rounded-xl border border-line bg-ink py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none"
+            />
+          </div>
+
+          <div className="max-h-72 overflow-y-auto divide-y divide-line/60 rounded-xl border border-line bg-ink/50">
+            {filteredDiscoverUsers.length === 0 ? (
+              <p className="p-4 text-center text-xs text-muted">
+                No matching members found.
+              </p>
+            ) : (
+              filteredDiscoverUsers.map((u) => (
+                <button
+                  key={u.id}
+                  type="button"
+                  disabled={startingUserId === u.id}
+                  onClick={() => startChatWithUser(u.id)}
+                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.04] disabled:opacity-60"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <UserAvatar user={u} size={32} />
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-1 truncate text-sm font-medium text-foreground">
+                        <span className="truncate">
+                          {u.display_name ?? u.username ?? 'Member'}
+                        </span>
+                        {u.is_verified && (
+                          <CheckCircle2
+                            size={12}
+                            className="shrink-0 text-mint"
+                          />
+                        )}
+                      </p>
+                      <p className="truncate text-[11px] text-muted">
+                        {u.username ? `@${u.username} · ` : ''}
+                        {u.primary_role}
+                      </p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 text-xs font-semibold text-mint">
+                    {startingUserId === u.id ? 'Opening…' : 'Message →'}
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      </Dialog>
 
       <ConfirmDialog
         open={blockDialogOpen}
@@ -326,6 +851,6 @@ export function MessagesClient({
         description="Blocked users cannot send you direct messages until you unblock them."
         confirmLabel="Block User"
       />
-    </div>
+    </>
   );
 }

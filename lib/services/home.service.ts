@@ -108,6 +108,7 @@ export async function getHomeOverview(): Promise<HomeOverviewData> {
 
   try {
     const supabase = await createClient();
+    const nowIso = new Date().toISOString();
 
     const [
       projCountRes,
@@ -151,8 +152,11 @@ export async function getHomeOverview(): Promise<HomeOverviewData> {
         .from('platform_announcements')
         .select('id, title, body, severity, created_at')
         .eq('is_active', true)
+        .lte('starts_at', nowIso)
+        .or(`ends_at.is.null,ends_at.gt.${nowIso}`)
+        .order('starts_at', { ascending: false })
         .order('created_at', { ascending: false })
-        .limit(2),
+        .limit(1),
       supabase
         .from('projects')
         .select(HOME_PROJECT_SELECT)

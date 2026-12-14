@@ -35,7 +35,10 @@ export default async function NotificationsPage() {
         </h1>
       </div>
 
-      <NotificationsList initialItems={data ?? []} />
+      <NotificationsList
+        userId={actor.authUser.id}
+        initialItems={data ?? []}
+      />
     </div>
   );
 }

@@ -1056,6 +1056,7 @@ export type Database = {
           severity: string
           starts_at: string
           title: string
+          updated_at: string
         }
         ComputedFields: never
         Insert: {
@@ -1068,6 +1069,7 @@ export type Database = {
           severity?: string
           starts_at?: string
           title: string
+          updated_at?: string
         }
         Update: {
           author_id?: string
@@ -1079,6 +1081,7 @@ export type Database = {
           severity?: string
           starts_at?: string
           title?: string
+          updated_at?: string
         }
         Relationships: [
           {

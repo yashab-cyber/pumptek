@@ -87,8 +87,45 @@ describe('API Security & Authorization Guards', () => {
     const { POST: rollbackRep } = await import(
       '@/app/api/admin/reputation/rollback/route'
     );
+    const {
+      GET: getAnnouncements,
+      POST: postAnnouncement,
+      PATCH: patchAnnouncement,
+      DELETE: deleteAnnouncement,
+    } = await import('@/app/api/admin/announcements/route');
 
     expect((await getReports()).status).toBe(403);
+    expect((await getAnnouncements()).status).toBe(403);
+    expect(
+      (
+        await postAnnouncement(
+          new Request('http://localhost/api/admin/announcements', {
+            method: 'POST',
+            body: '{}',
+          })
+        )
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await patchAnnouncement(
+          new Request('http://localhost/api/admin/announcements', {
+            method: 'PATCH',
+            body: '{}',
+          })
+        )
+      ).status
+    ).toBe(403);
+    expect(
+      (
+        await deleteAnnouncement(
+          new Request('http://localhost/api/admin/announcements', {
+            method: 'DELETE',
+            body: '{}',
+          })
+        )
+      ).status
+    ).toBe(403);
     expect(
       (
         await resolveReport(

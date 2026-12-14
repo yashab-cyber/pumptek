@@ -58,8 +58,9 @@ export default async function AdminPage() {
       supabase
         .from('platform_announcements')
         .select('*')
+        .order('is_active', { ascending: false })
         .order('created_at', { ascending: false })
-        .limit(20),
+        .limit(50),
       actor.isAdmin
         ? supabase
             .from('audit_logs')

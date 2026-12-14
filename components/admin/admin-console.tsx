@@ -3,17 +3,22 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import {
+  Archive,
   CheckCircle2,
   Flag,
   Megaphone,
+  Pencil,
+  RotateCcw,
   Shield,
   Sparkles,
+  Trash2,
   Users,
 } from 'lucide-react';
 import type { Tables } from '@/types/database';
 import { formatRelativeDate } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
@@ -66,7 +71,20 @@ export function AdminConsole({
 
   const [annTitle, setAnnTitle] = React.useState('');
   const [annBody, setAnnBody] = React.useState('');
-  const [annSeverity, setAnnSeverity] = React.useState<'INFO' | 'WARNING' | 'RELEASE'>('INFO');
+  const [annSeverity, setAnnSeverity] = React.useState<
+    'INFO' | 'WARNING' | 'RELEASE'
+  >('INFO');
+  const [annError, setAnnError] = React.useState<string | null>(null);
+  const [editingAnn, setEditingAnn] =
+    React.useState<Tables<'platform_announcements'> | null>(null);
+  const [editTitle, setEditTitle] = React.useState('');
+  const [editBody, setEditBody] = React.useState('');
+  const [editSeverity, setEditSeverity] = React.useState<
+    'INFO' | 'WARNING' | 'RELEASE'
+  >('INFO');
+  const [editActive, setEditActive] = React.useState(true);
+  const [deletingAnn, setDeletingAnn] =
+    React.useState<Tables<'platform_announcements'> | null>(null);
   const [busy, setBusy] = React.useState<string | null>(null);
 
   async function resolveReport(
@@ -176,9 +194,20 @@ export function AdminConsole({
     }
   }
 
+  function extractApiError(
+    json: { error?: string; issues?: { fieldErrors?: Record<string, string[] | undefined> } },
+    fallback: string
+  ) {
+    const fieldMsg = json.issues?.fieldErrors
+      ? Object.values(json.issues.fieldErrors).flat().find(Boolean)
+      : undefined;
+    return fieldMsg ?? json.error ?? fallback;
+  }
+
   async function publishAnnouncement(event: React.FormEvent) {
     event.preventDefault();
     setBusy('ann');
+    setAnnError(null);
     try {
       const res = await fetch('/api/admin/announcements', {
         method: 'POST',
@@ -190,17 +219,176 @@ export function AdminConsole({
         }),
       });
       const json = await res.json();
-      if (res.ok) {
-        setAnnouncements((prev) => [json.data, ...prev]);
-        setAnnTitle('');
-        setAnnBody('');
-        toast({ title: 'Announcement published', tone: 'success' });
-        router.refresh();
+      if (!res.ok) {
+        const msg = extractApiError(json, 'Could not publish announcement.');
+        setAnnError(msg);
+        toast({
+          title: 'Failed to publish announcement',
+          description: msg,
+          tone: 'error',
+        });
+        return;
       }
+
+      const published = json.data as Tables<'platform_announcements'>;
+      const nowIso = new Date().toISOString();
+      setAnnouncements((prev) => [
+        published,
+        ...prev.map((item) =>
+          item.is_active
+            ? { ...item, is_active: false, ends_at: item.ends_at ?? nowIso }
+            : item
+        ),
+      ]);
+      setAnnTitle('');
+      setAnnBody('');
+      toast({
+        title: 'Announcement published & sent to users',
+        description:
+          'Set as the live homepage banner; previous announcements moved to logs.',
+        tone: 'success',
+      });
+      router.refresh();
+    } catch {
+      setAnnError('Network error publishing announcement.');
     } finally {
       setBusy(null);
     }
   }
+
+  function openEditAnnouncement(a: Tables<'platform_announcements'>) {
+    setEditingAnn(a);
+    setEditTitle(a.title);
+    setEditBody(a.body);
+    setEditSeverity(
+      (a.severity as 'INFO' | 'WARNING' | 'RELEASE') ?? 'INFO'
+    );
+    setEditActive(a.is_active);
+  }
+
+  async function saveAnnouncementEdit(event: React.FormEvent) {
+    event.preventDefault();
+    if (!editingAnn) return;
+    setBusy(`ann-edit:${editingAnn.id}`);
+    try {
+      const res = await fetch('/api/admin/announcements', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingAnn.id,
+          title: editTitle.trim(),
+          body: editBody.trim(),
+          severity: editSeverity,
+          isActive: editActive,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast({
+          title: 'Failed to update announcement',
+          description: extractApiError(json, 'Could not save announcement.'),
+          tone: 'error',
+        });
+        return;
+      }
+
+      const updated = json.data as Tables<'platform_announcements'>;
+      const nowIso = new Date().toISOString();
+      setAnnouncements((prev) =>
+        prev.map((item) => {
+          if (item.id === updated.id) return updated;
+          if (updated.is_active && item.is_active) {
+            return { ...item, is_active: false, ends_at: item.ends_at ?? nowIso };
+          }
+          return item;
+        })
+      );
+      setEditingAnn(null);
+      toast({ title: 'Announcement updated', tone: 'success' });
+      router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function setAnnouncementActiveState(
+    a: Tables<'platform_announcements'>,
+    nextActive: boolean
+  ) {
+    setBusy(`ann-toggle:${a.id}`);
+    try {
+      const res = await fetch('/api/admin/announcements', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: a.id, isActive: nextActive }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast({
+          title: 'Failed to update status',
+          description: extractApiError(json, 'Could not change status.'),
+          tone: 'error',
+        });
+        return;
+      }
+
+      const updated = json.data as Tables<'platform_announcements'>;
+      const nowIso = new Date().toISOString();
+      setAnnouncements((prev) =>
+        prev.map((item) => {
+          if (item.id === updated.id) return updated;
+          if (updated.is_active && item.is_active) {
+            return { ...item, is_active: false, ends_at: item.ends_at ?? nowIso };
+          }
+          return item;
+        })
+      );
+      toast({
+        title: updated.is_active
+          ? 'Announcement restored to live banner'
+          : 'Announcement moved to logs',
+        tone: 'info',
+      });
+      router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function confirmDeleteAnnouncement() {
+    if (!deletingAnn) return;
+    setBusy(`ann-del:${deletingAnn.id}`);
+    try {
+      const res = await fetch('/api/admin/announcements', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id: deletingAnn.id }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        toast({
+          title: 'Failed to delete announcement',
+          description: extractApiError(json, 'Could not delete announcement.'),
+          tone: 'error',
+        });
+        return;
+      }
+
+      setAnnouncements((prev) =>
+        prev.filter((item) => item.id !== deletingAnn.id)
+      );
+      setDeletingAnn(null);
+      toast({ title: 'Announcement deleted', tone: 'info' });
+      router.refresh();
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const activeAnnouncement = announcements.find((a) => a.is_active) ?? null;
+  const archivedAnnouncements = announcements.filter(
+    (a) => a.id !== activeAnnouncement?.id
+  );
 
   return (
     <div className="space-y-6">
@@ -210,7 +398,11 @@ export function AdminConsole({
           { id: 'users' as const, label: `Users (${users.length})`, icon: Users },
           { id: 'projects' as const, label: `Projects (${projects.length})`, icon: Sparkles },
           { id: 'disputes' as const, label: `Disputes (${disputes.length})`, icon: Shield },
-          { id: 'announcements' as const, label: 'Announcements', icon: Megaphone },
+          {
+            id: 'announcements' as const,
+            label: `Announcements (${announcements.length})`,
+            icon: Megaphone,
+          },
           ...(isAdmin
             ? [{ id: 'audit' as const, label: `Audit Logs (${auditLogs.length})`, icon: CheckCircle2 }]
             : []),
@@ -384,19 +576,36 @@ export function AdminConsole({
       )}
 
       {tab === 'announcements' && (
-        <div className="grid gap-6 lg:grid-cols-2">
+        <div className="grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
           {isAdmin && (
             <form
               onSubmit={publishAnnouncement}
-              className="rounded-2xl border border-line bg-panel p-6 space-y-4"
+              className="self-start rounded-2xl border border-line bg-panel p-6 space-y-4"
             >
-              <h2 className="text-base font-semibold">
-                Publish Platform Announcement
-              </h2>
+              <div>
+                <h2 className="text-base font-semibold">
+                  Publish Platform Announcement
+                </h2>
+                <p className="mt-1 text-xs leading-5 text-muted">
+                  Publishing sets this as the single live banner, moves any
+                  prior active announcement into Announcement Logs, and notifies
+                  every active user.
+                </p>
+              </div>
+              {annError && (
+                <div
+                  role="alert"
+                  className="rounded-xl border border-rose-500/40 bg-rose-950/30 px-3.5 py-2.5 text-xs text-rose-200"
+                >
+                  {annError}
+                </div>
+              )}
               <Input
                 label="Title *"
                 value={annTitle}
                 onChange={(e) => setAnnTitle(e.target.value)}
+                placeholder="e.g. PumpTek v2 Release"
+                hint="2–120 characters."
                 required
               />
               <Select
@@ -415,25 +624,235 @@ export function AdminConsole({
                 rows={3}
                 value={annBody}
                 onChange={(e) => setAnnBody(e.target.value)}
+                placeholder="Share release notes, maintenance alerts, or community updates."
+                hint="3–1000 characters."
                 required
               />
               <Button type="submit" loading={busy === 'ann'}>
-                Publish Announcement
+                Publish & Notify Users
               </Button>
             </form>
           )}
-          <div className="space-y-3">
-            {announcements.map((a) => (
-              <div
-                key={a.id}
-                className="rounded-2xl border border-line bg-panel p-4"
-              >
-                <Badge tone="mint">{a.severity}</Badge>
-                <p className="mt-2 font-semibold text-foreground">{a.title}</p>
-                <p className="mt-1 text-xs text-muted">{a.body}</p>
-              </div>
-            ))}
+
+          <div className="space-y-6">
+            <div className="space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-mint">
+                Current Live Announcement
+              </h2>
+              {!activeAnnouncement ? (
+                <div className="rounded-2xl border border-line bg-panel p-5 text-xs text-muted">
+                  No live announcement banner is currently active. Publish a new
+                  announcement or re-activate one from Announcement Logs.
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-mint/40 bg-mint/5 p-5 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="mint">Live Banner</Badge>
+                      <Badge
+                        tone={
+                          activeAnnouncement.severity === 'WARNING'
+                            ? 'amber'
+                            : activeAnnouncement.severity === 'RELEASE'
+                              ? 'indigo'
+                              : 'default'
+                        }
+                      >
+                        {activeAnnouncement.severity}
+                      </Badge>
+                    </div>
+                    <span className="text-[11px] text-muted">
+                      {formatRelativeDate(activeAnnouncement.created_at)}
+                    </span>
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground">
+                      {activeAnnouncement.title}
+                    </p>
+                    <p className="mt-1 text-xs leading-5 text-slate-300">
+                      {activeAnnouncement.body}
+                    </p>
+                  </div>
+                  {isAdmin && (
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => openEditAnnouncement(activeAnnouncement)}
+                      >
+                        <Pencil size={13} />
+                        Edit
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        loading={busy === `ann-toggle:${activeAnnouncement.id}`}
+                        onClick={() =>
+                          setAnnouncementActiveState(activeAnnouncement, false)
+                        }
+                      >
+                        <Archive size={13} />
+                        Move to Logs
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="danger"
+                        onClick={() => setDeletingAnn(activeAnnouncement)}
+                      >
+                        <Trash2 size={13} />
+                        Delete
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted">
+                Announcement Logs ({archivedAnnouncements.length})
+              </h2>
+              {archivedAnnouncements.length === 0 ? (
+                <div className="rounded-2xl border border-line bg-panel p-5 text-xs text-muted">
+                  Previous announcements will appear here once superseded or
+                  archived.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {archivedAnnouncements.map((a) => (
+                    <div
+                      key={a.id}
+                      className="rounded-2xl border border-line bg-panel p-4 space-y-2.5"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Badge tone="default">Archived Log</Badge>
+                          <Badge
+                            tone={
+                              a.severity === 'WARNING'
+                                ? 'amber'
+                                : a.severity === 'RELEASE'
+                                  ? 'indigo'
+                                  : 'default'
+                            }
+                          >
+                            {a.severity}
+                          </Badge>
+                        </div>
+                        <span className="text-[11px] text-muted">
+                          {formatRelativeDate(a.ends_at ?? a.created_at)}
+                        </span>
+                      </div>
+                      <div>
+                        <p className="text-sm font-semibold text-foreground">
+                          {a.title}
+                        </p>
+                        <p className="mt-1 text-xs text-muted">{a.body}</p>
+                      </div>
+                      {isAdmin && (
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openEditAnnouncement(a)}
+                          >
+                            <Pencil size={13} />
+                            Edit
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            loading={busy === `ann-toggle:${a.id}`}
+                            onClick={() => setAnnouncementActiveState(a, true)}
+                          >
+                            <RotateCcw size={13} />
+                            Make Live
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="danger"
+                            onClick={() => setDeletingAnn(a)}
+                          >
+                            <Trash2 size={13} />
+                            Delete
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
+
+          <Dialog
+            open={Boolean(editingAnn)}
+            onClose={() => setEditingAnn(null)}
+            title="Edit Announcement"
+            description="Update the announcement copy, severity, or live banner state."
+          >
+            <form onSubmit={saveAnnouncementEdit} className="space-y-4">
+              <Input
+                label="Title *"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                required
+              />
+              <Select
+                label="Severity"
+                value={editSeverity}
+                onChange={(e) =>
+                  setEditSeverity(e.target.value as typeof editSeverity)
+                }
+              >
+                <option value="INFO">Info</option>
+                <option value="RELEASE">Release</option>
+                <option value="WARNING">Warning</option>
+              </Select>
+              <Textarea
+                label="Message *"
+                rows={4}
+                value={editBody}
+                onChange={(e) => setEditBody(e.target.value)}
+                required
+              />
+              <label className="inline-flex items-center gap-2 text-xs text-muted cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={editActive}
+                  onChange={(e) => setEditActive(e.target.checked)}
+                  className="rounded border-line bg-ink text-mint focus:ring-mint"
+                />
+                Show as current live homepage banner (archives any other live
+                announcement)
+              </label>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingAnn(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  loading={busy === `ann-edit:${editingAnn?.id ?? ''}`}
+                >
+                  Save Changes
+                </Button>
+              </div>
+            </form>
+          </Dialog>
+
+          <ConfirmDialog
+            open={Boolean(deletingAnn)}
+            onClose={() => setDeletingAnn(null)}
+            onConfirm={confirmDeleteAnnouncement}
+            title="Delete announcement?"
+            description={`Permanently remove "${deletingAnn?.title ?? ''}" from PumpTek banners and announcement logs.`}
+            confirmLabel="Delete Announcement"
+            loading={busy === `ann-del:${deletingAnn?.id ?? ''}`}
+          />
         </div>
       )}
 

@@ -25,8 +25,8 @@
 
 ### Milestone 4 — Community, Messaging, Notifications & Dashboards
 - **Community Discussions & Polls:** `/community`, `/community/[id]`, `GET/POST /api/discussions`, 1-vote-per-user polls (`/api/discussions/[id]/vote`), bookmarks (`/bookmark`), emoji reactions (`/api/reactions`), and comments.
-- **Realtime Direct Messaging & Blocking:** `/messages`, `/api/conversations`, `/api/conversations/[id]/messages`, `get_or_create_direct_conversation` RPC, `/api/users/[id]/block` enforced in Postgres RLS & triggers.
-- **Notifications & Role-Aware Dashboard:** `/notifications` (`/api/notifications`) with Supabase Realtime subscriptions + `/dashboard` showing live user projects, collaborations, launches, saved items, achievements, reputation, and settings.
+- **Realtime Direct Messaging & Blocking:** Social two-pane DM inbox (`/messages`, `/api/conversations`, `/api/conversations/[id]/messages`) with conversation user list, `New chat` modal, unread dots, previews, partner profiles, `get_or_create_direct_conversation` RPC, and `/api/users/[id]/block` enforced in Postgres RLS & triggers.
+- **Notifications & Role-Aware Dashboard:** `/notifications` (`/api/notifications`) with category filter tabs, Realtime `INSERT`/`UPDATE` syncing, comprehensive Postgres triggers (follows, project engagement, comments/mentions, reactions, collaboration activities/milestones, launches, achievements, verification, reports, announcements) + `/dashboard` showing live user projects, collaborations, launches, saved items, achievements, reputation, and settings.
 
 ### Milestone 5 — Pump.fun Assisted Launch System
 - **Non-Custodial Solana Wallet Verification:** `/api/wallets`, `/api/wallets/challenge` (5-min single-use nonces), `/api/wallets/verify` (server-side Ed25519 signature verification; requires `SUPABASE_SERVICE_ROLE_KEY` for trusted verification persistence).
@@ -37,7 +37,7 @@
 - **Global Leaderboard:** `/leaderboard` and `GET /api/leaderboard` supporting 7 categories across Weekly, Monthly, and All-Time windows with ranking explanations.
 
 ### Milestone 7 — Administration & Hardening *(In Progress)*
-- **Implemented:** `/admin` console and `/api/admin/{reports,users,projects,announcements,reputation/rollback}` routes enforcing strict server RBAC + RLS + `audit_logs`, HTTP security headers (`next.config.ts`), in-memory/per-key rate limits (`lib/security/rate-limit.ts`), Vitest unit, UI, API security guard, and live Supabase RLS integration tests.
+- **Implemented:** `/admin` console (including live announcement publishing with auto-archive logs, edit, delete, and user notification broadcasts) and `/api/admin/{reports,users,projects,announcements,reputation/rollback}` routes enforcing strict server RBAC + RLS + `audit_logs`, HTTP security headers (`next.config.ts`), in-memory/per-key rate limits (`lib/security/rate-limit.ts`), Vitest unit, UI, API security guard, and live Supabase RLS integration tests.
 
 ---
 

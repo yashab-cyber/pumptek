@@ -224,22 +224,40 @@ export function DashboardClient({
               <p className="text-sm text-muted">No recent notifications.</p>
             ) : (
               <div className="space-y-2.5">
-                {notifications.slice(0, 5).map((n) => (
-                  <div
-                    key={n.id}
-                    className="rounded-xl border border-line bg-ink/50 p-3 text-xs"
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold text-foreground">
-                        {n.title}
-                      </span>
-                      <span className="text-muted">
-                        {formatRelativeDate(n.created_at)}
-                      </span>
+                {notifications.slice(0, 5).map((n) => {
+                  const content = (
+                    <>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-foreground">
+                          {n.title}
+                        </span>
+                        <span className="shrink-0 text-muted">
+                          {formatRelativeDate(n.created_at)}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-muted">{n.body}</p>
+                    </>
+                  );
+                  const baseClass = `block rounded-xl border p-3 text-xs transition-colors ${
+                    n.read_at
+                      ? 'border-line bg-ink/50'
+                      : 'border-mint/30 bg-elevated/60'
+                  }`;
+
+                  return n.href ? (
+                    <Link
+                      key={n.id}
+                      href={n.href as Route}
+                      className={`${baseClass} hover:border-mint/50`}
+                    >
+                      {content}
+                    </Link>
+                  ) : (
+                    <div key={n.id} className={baseClass}>
+                      {content}
                     </div>
-                    <p className="mt-1 text-muted">{n.body}</p>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
