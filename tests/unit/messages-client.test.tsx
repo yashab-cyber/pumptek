@@ -122,5 +122,11 @@ describe('MessagesClient social DM inbox', () => {
       ).toBeGreaterThanOrEqual(2);
     });
     expect(screen.queryByLabelText('Unread message')).toBeNull();
+    expect(screen.getByLabelText('Back to conversations')).toBeTruthy();
+    expect(screen.getByLabelText('Message input')).toBeTruthy();
+    expect(screen.getByLabelText('Send message')).toBeTruthy();
+
+    fireEvent.click(screen.getByLabelText('Back to conversations'));
+    expect(screen.getByText('Select a user to view messages')).toBeTruthy();
   });
 });

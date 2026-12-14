@@ -122,13 +122,13 @@ export default async function MessagesPage({
   );
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 space-y-5">
-      <div className="flex flex-wrap items-end justify-between gap-3">
+    <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-3 px-3 py-3 sm:gap-4 sm:px-6 sm:py-6">
+      <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-mint">
+          <p className="hidden text-[11px] font-semibold uppercase tracking-[0.2em] text-mint sm:block">
             Direct Messaging
           </p>
-          <h1 className="mt-1 text-2xl font-bold text-foreground sm:text-3xl">
+          <h1 className="text-xl font-bold text-foreground sm:text-2xl">
             Messages
           </h1>
         </div>

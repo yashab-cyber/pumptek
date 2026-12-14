@@ -422,15 +422,15 @@ export function MessagesClient({
 
   return (
     <>
-      <div className="grid h-[calc(100vh-12rem)] min-h-[540px] max-h-[760px] overflow-hidden rounded-3xl border border-line bg-panel shadow-card md:grid-cols-[330px_1fr]">
+      <div className="grid w-full min-w-0 grid-cols-1 grid-rows-[minmax(0,1fr)] h-[calc(100dvh-8.75rem)] min-h-[380px] max-h-[780px] overflow-hidden rounded-2xl border border-line bg-panel shadow-card sm:h-[calc(100dvh-11.25rem)] sm:min-h-[500px] sm:rounded-3xl md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[330px_minmax(0,1fr)]">
         {/* Left Sidebar: User Conversations List */}
         <aside
           className={cn(
-            'flex min-h-0 flex-col border-line md:border-r',
+            'flex min-h-0 min-w-0 flex-col border-line md:border-r',
             activeId ? 'hidden md:flex' : 'flex'
           )}
         >
-          <div className="border-b border-line p-4 space-y-3">
+          <div className="shrink-0 space-y-3 border-b border-line p-3.5 sm:p-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <span className="text-sm font-semibold text-foreground">
@@ -460,12 +460,12 @@ export function MessagesClient({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search users or messages…"
                 aria-label="Search conversations"
-                className="w-full rounded-xl border border-line bg-ink/80 py-2 pl-9 pr-3 text-xs text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none"
+                className="w-full rounded-xl border border-line bg-ink/80 py-2 pl-9 pr-3 text-base text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none sm:text-xs"
               />
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-line/50">
+          <div className="flex-1 overflow-y-auto overflow-x-hidden divide-y divide-line/50">
             {filteredConversations.length === 0 ? (
               <div className="flex h-full flex-col items-center justify-center p-6 text-center">
                 <MessageSquare size={26} className="text-muted" />
@@ -516,13 +516,13 @@ export function MessagesClient({
                     type="button"
                     onClick={() => selectConversation(conv.id)}
                     className={cn(
-                      'flex w-full items-center gap-3 px-4 py-3.5 text-left transition',
+                      'flex w-full min-w-0 items-center gap-3 overflow-hidden px-3.5 py-3 text-left transition sm:px-4 sm:py-3.5',
                       selected
                         ? 'bg-elevated border-l-2 border-l-mint'
                         : 'hover:bg-white/[0.03]'
                     )}
                   >
-                    <div className="relative">
+                    <div className="relative shrink-0">
                       <UserAvatar user={partner} size={40} />
                       {hasUnread && (
                         <span
@@ -586,28 +586,28 @@ export function MessagesClient({
         {/* Right Panel: Selected User Message Thread */}
         <section
           className={cn(
-            'flex min-h-0 flex-col bg-ink/30',
+            'flex min-h-0 min-w-0 flex-col bg-ink/30',
             !activeId ? 'hidden md:flex' : 'flex'
           )}
         >
           {activeConv && otherParticipant ? (
             <>
               {/* Thread Header */}
-              <div className="flex items-center justify-between gap-3 border-b border-line bg-panel px-4 py-3 sm:px-5">
-                <div className="flex min-w-0 items-center gap-3">
+              <div className="flex shrink-0 items-center justify-between gap-2 border-b border-line bg-panel px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
                   <button
                     type="button"
                     onClick={backToConversationList}
                     aria-label="Back to conversations"
-                    className="rounded-lg border border-line p-1.5 text-muted hover:text-foreground md:hidden"
+                    className="shrink-0 rounded-lg border border-line p-1.5 text-muted hover:text-foreground md:hidden"
                   >
                     <ChevronLeft size={16} />
                   </button>
 
                   <UserAvatar user={otherParticipant.user} size={40} />
 
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
+                  <div className="min-w-0 flex-1">
+                    <div className="flex min-w-0 items-center gap-1.5">
                       {otherParticipant.user?.username ? (
                         <Link
                           href={`/u/${otherParticipant.user.username}` as Route}
@@ -624,7 +624,7 @@ export function MessagesClient({
                       {otherParticipant.user?.is_verified && (
                         <CheckCircle2 size={13} className="shrink-0 text-mint" />
                       )}
-                      <Badge tone="default">
+                      <Badge tone="default" className="hidden shrink-0 sm:inline-flex">
                         {otherParticipant.user?.primary_role ?? 'MEMBER'}
                       </Badge>
                     </div>
@@ -632,7 +632,7 @@ export function MessagesClient({
                       {otherParticipant.user?.username
                         ? `@${otherParticipant.user.username} · `
                         : ''}
-                      Realtime direct message
+                      Realtime chat
                     </p>
                   </div>
                 </div>
@@ -641,14 +641,17 @@ export function MessagesClient({
                   <Button
                     variant="ghost"
                     size="sm"
+                    aria-label="Report conversation"
+                    className="px-2 sm:px-3"
                     onClick={reportConversation}
                   >
-                    <ShieldAlert size={13} />
+                    <ShieldAlert size={14} />
                     <span className="hidden sm:inline">Report</span>
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
+                    className="px-2.5 sm:px-3"
                     onClick={() =>
                       isBlocked ? toggleBlock() : setBlockDialogOpen(true)
                     }
@@ -660,13 +663,13 @@ export function MessagesClient({
               </div>
 
               {/* Scrollable Messages */}
-              <div className="flex-1 overflow-y-auto px-4 py-5 space-y-3 sm:px-6">
+              <div className="flex-1 overflow-y-auto overflow-x-hidden px-3 py-4 space-y-3 sm:px-6 sm:py-5">
                 {loadingThread ? (
                   <div className="flex h-full items-center justify-center text-xs text-muted">
                     Loading conversation…
                   </div>
                 ) : messages.length === 0 ? (
-                  <div className="flex h-full flex-col items-center justify-center text-center">
+                  <div className="flex h-full flex-col items-center justify-center px-4 text-center">
                     <UserAvatar user={otherParticipant.user} size={40} />
                     <p className="mt-3 text-sm font-semibold text-foreground">
                       Start chatting with{' '}
@@ -686,7 +689,7 @@ export function MessagesClient({
                       <div
                         key={msg.id}
                         className={cn(
-                          'flex items-end gap-2',
+                          'flex min-w-0 items-end gap-2',
                           mine ? 'justify-end' : 'justify-start'
                         )}
                       >
@@ -695,13 +698,13 @@ export function MessagesClient({
                         )}
                         <div
                           className={cn(
-                            'max-w-[78%] rounded-2xl px-4 py-2.5 text-sm shadow-sm sm:max-w-[68%]',
+                            'min-w-0 max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm sm:max-w-[68%] sm:px-4',
                             mine
                               ? 'rounded-br-sm bg-mint text-ink font-medium'
                               : 'rounded-bl-sm border border-line bg-panel text-slate-200'
                           )}
                         >
-                          <p className="whitespace-pre-wrap break-words leading-relaxed">
+                          <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">
                             {msg.body}
                           </p>
                           <p
@@ -725,10 +728,11 @@ export function MessagesClient({
               {/* Message Composer */}
               <form
                 onSubmit={sendMessage}
-                className="flex items-end gap-2 border-t border-line bg-panel p-3 sm:p-4"
+                className="flex shrink-0 items-end gap-2 border-t border-line bg-panel p-2.5 sm:p-4"
               >
                 <textarea
                   rows={1}
+                  aria-label="Message input"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   onKeyDown={(e) => {
@@ -740,23 +744,25 @@ export function MessagesClient({
                   disabled={isBlocked}
                   placeholder={
                     isBlocked
-                      ? 'You blocked this user. Unblock to message.'
-                      : 'Write a message… (Enter to send, Shift+Enter for new line)'
+                      ? 'Blocked — unblock to message'
+                      : 'Write a message…'
                   }
-                  className="max-h-32 min-h-[42px] flex-1 resize-none rounded-xl border border-line bg-ink/80 px-3.5 py-2.5 text-sm text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none disabled:opacity-50"
+                  className="min-w-0 min-h-[42px] max-h-32 flex-1 resize-none rounded-xl border border-line bg-ink/80 px-3 py-2.5 text-base text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none disabled:opacity-50 sm:px-3.5 sm:text-sm"
                 />
                 <Button
                   type="submit"
+                  aria-label="Send message"
+                  className="h-[42px] shrink-0 px-3 sm:px-4"
                   loading={sending}
                   disabled={isBlocked || !draft.trim()}
                 >
-                  <Send size={14} />
-                  Send
+                  <Send size={15} />
+                  <span className="hidden sm:inline">Send</span>
                 </Button>
               </form>
             </>
           ) : (
-            <div className="flex flex-1 items-center justify-center p-8">
+            <div className="flex flex-1 min-w-0 items-center justify-center p-6 sm:p-8">
               <EmptyState
                 icon={MessageSquare}
                 title="Select a user to view messages"
@@ -795,7 +801,7 @@ export function MessagesClient({
               value={userFilter}
               onChange={(e) => setUserFilter(e.target.value)}
               placeholder="Filter members by name or @username…"
-              className="w-full rounded-xl border border-line bg-ink py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none"
+              className="w-full rounded-xl border border-line bg-ink py-2.5 pl-9 pr-3 text-base text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -811,11 +817,11 @@ export function MessagesClient({
                   type="button"
                   disabled={startingUserId === u.id}
                   onClick={() => startChatWithUser(u.id)}
-                  className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left transition hover:bg-white/[0.04] disabled:opacity-60"
+                  className="flex w-full min-w-0 items-center justify-between gap-3 overflow-hidden px-3.5 py-3 text-left transition hover:bg-white/[0.04] disabled:opacity-60 sm:px-4"
                 >
-                  <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
                     <UserAvatar user={u} size={32} />
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-1 truncate text-sm font-medium text-foreground">
                         <span className="truncate">
                           {u.display_name ?? u.username ?? 'Member'}

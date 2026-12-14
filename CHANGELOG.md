@@ -4,6 +4,16 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.5.1-responsive-messages-ui-tokens] - 2026-12-14
+
+### Fixed
+- **Messages Mobile/Tablet Responsiveness & Visual Layout:**
+  - Fixed CSS Grid vertical/horizontal clipping in [messages-client.tsx](./components/messages/messages-client.tsx) (`grid-rows-[minmax(0,1fr)]`, `min-w-0` on sidebar/thread panels, `minmax(0,1fr)` desktop columns, `[overflow-wrap:anywhere]` message wrapping, dynamic `100dvh` height sizing, anti-zoom `text-base sm:text-sm` inputs, and compact mobile thread header/composer spacing) and [app/messages/page.tsx](./app/messages/page.tsx).
+  - Added mobile viewport height scrolling (`max-h-[calc(100dvh-2rem)] overflow-y-auto`) to [dialog.tsx](./components/ui/dialog.tsx) so modals (`New chat`, confirmations, edits) never clip on short screens.
+  - Replaced undefined `bg-surface` / `border-line-strong` classes with configured `bg-panel` / `border-mint/40` tokens and wrapped long notification text in [notifications-list.tsx](./components/notifications/notifications-list.tsx).
+
+---
+
 ## [0.5.0-announcements-messages-notifications] - 2026-12-14
 
 ### Added & Improved

@@ -280,7 +280,7 @@ export function NotificationsList({
                   'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors',
                   active
                     ? 'border-mint/40 bg-mint/10 text-mint'
-                    : 'border-line bg-surface text-muted hover:border-line-strong hover:text-foreground'
+                    : 'border-line bg-panel text-muted hover:border-mint/40 hover:text-foreground'
                 )}
               >
                 <span>{option.label}</span>
@@ -350,7 +350,7 @@ export function NotificationsList({
                   'flex flex-col gap-3 rounded-xl border p-4 transition-colors sm:flex-row sm:items-start sm:justify-between',
                   isUnread
                     ? 'border-mint/35 bg-elevated/90'
-                    : 'border-line bg-surface/80'
+                    : 'border-line bg-panel/90'
                 )}
               >
                 <div className="flex min-w-0 items-start gap-3">
@@ -382,9 +382,9 @@ export function NotificationsList({
                       </span>
                     </div>
 
-                    <p className="text-sm font-medium text-foreground">{item.title}</p>
+                    <p className="text-sm font-medium text-foreground [overflow-wrap:anywhere]">{item.title}</p>
                     {item.body && (
-                      <p className="text-sm leading-relaxed text-muted">{item.body}</p>
+                      <p className="text-sm leading-relaxed text-muted [overflow-wrap:anywhere]">{item.body}</p>
                     )}
                   </div>
                 </div>
@@ -398,7 +398,7 @@ export function NotificationsList({
                           void markRead(item.id);
                         }
                       }}
-                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-mint/40 hover:text-mint"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-panel px-3 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-mint/40 hover:text-mint"
                     >
                       Open
                       <ExternalLink className="h-3 w-3" />

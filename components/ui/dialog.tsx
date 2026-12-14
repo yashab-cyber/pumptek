@@ -35,7 +35,7 @@ export function Dialog({
       aria-modal="true"
       aria-labelledby="pumptek-dialog-title"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-line bg-panel p-6 shadow-card">
+      <div className="w-full max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto rounded-2xl border border-line bg-panel p-5 shadow-card sm:p-6">
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2
