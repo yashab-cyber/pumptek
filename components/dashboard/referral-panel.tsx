@@ -137,15 +137,15 @@ export function ReferralPanel({
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-line bg-panel p-6 space-y-5">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <div className="flex items-center gap-2">
+    <div className="w-full min-w-0 space-y-6">
+      <div className="w-full min-w-0 max-w-full rounded-2xl border border-line bg-panel p-4 sm:p-6 space-y-5">
+        <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge tone="mint">+5 XP per verified referral</Badge>
               <Badge tone="indigo">+1 XP per follower</Badge>
             </div>
-            <h2 className="mt-3 text-xl font-bold text-foreground">
+            <h2 className="mt-3 text-lg font-bold text-foreground sm:text-xl">
               Referral Program &amp; Community Growth
             </h2>
             <p className="mt-1 max-w-2xl text-xs leading-5 text-muted">
@@ -158,9 +158,9 @@ export function ReferralPanel({
           </div>
 
           {overview.referredBy && (
-            <div className="rounded-xl border border-mint/25 bg-mint/10 px-3.5 py-2.5 text-xs">
+            <div className="w-full min-w-0 rounded-xl border border-mint/25 bg-mint/10 px-3.5 py-2.5 text-xs sm:w-auto sm:shrink-0">
               <p className="text-[11px] text-muted">Joined via referral from</p>
-              <p className="mt-0.5 font-semibold text-foreground">
+              <p className="mt-0.5 truncate font-semibold text-foreground">
                 {overview.referredBy.displayName ??
                   (overview.referredBy.username
                     ? `@${overview.referredBy.username}`
@@ -170,21 +170,30 @@ export function ReferralPanel({
           )}
         </div>
 
-        <div className="grid gap-3 md:grid-cols-[1fr_auto]">
-          <div className="space-y-1.5">
-            <label className="block text-xs font-medium text-muted">
+        <div className="grid w-full min-w-0 grid-cols-1 gap-4 md:grid-cols-[minmax(0,1fr)_auto] md:gap-3">
+          <div className="w-full min-w-0 max-w-full space-y-1.5">
+            <label
+              htmlFor="referral-invite-link"
+              className="block text-xs font-medium text-muted"
+            >
               Your Referral Link
             </label>
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1 truncate rounded-xl border border-line bg-ink px-3.5 py-2.5 font-mono text-xs text-slate-200">
-                {fullLink}
-              </div>
+            <div className="flex w-full min-w-0 max-w-full flex-col gap-2 sm:flex-row sm:items-center">
+              <input
+                id="referral-invite-link"
+                type="text"
+                readOnly
+                value={fullLink}
+                onFocus={(e) => e.currentTarget.select()}
+                className="box-border block w-full min-w-0 max-w-full truncate rounded-xl border border-line bg-ink px-3.5 py-2.5 font-mono text-xs text-slate-200 focus:border-mint focus:outline-none sm:flex-1"
+              />
               <Button
                 type="button"
                 variant="primary"
                 size="md"
                 onClick={() => handleCopy(fullLink, 'link', 'Referral link')}
                 disabled={!referralCode}
+                className="w-full max-w-full justify-center whitespace-nowrap sm:w-auto sm:shrink-0"
               >
                 {copiedKey === 'link' ? <Check size={15} /> : <Copy size={15} />}
                 {copiedKey === 'link' ? 'Copied' : 'Copy Invite Link'}
@@ -192,12 +201,12 @@ export function ReferralPanel({
             </div>
           </div>
 
-          <div className="space-y-1.5">
+          <div className="w-full min-w-0 max-w-full space-y-1.5 md:w-auto">
             <label className="block text-xs font-medium text-muted">
               Referral Code
             </label>
-            <div className="flex items-center gap-2">
-              <span className="rounded-xl border border-line bg-ink px-3.5 py-2.5 font-mono text-xs font-semibold text-mint">
+            <div className="flex w-full min-w-0 max-w-full flex-wrap items-center gap-2 sm:flex-nowrap">
+              <span className="min-w-0 max-w-full flex-1 break-all rounded-xl border border-line bg-ink px-3.5 py-2.5 font-mono text-xs font-semibold text-mint sm:flex-none sm:break-normal">
                 {referralCode || '—'}
               </span>
               <Button
@@ -206,6 +215,7 @@ export function ReferralPanel({
                 size="md"
                 onClick={() => handleCopy(referralCode, 'code', 'Referral code')}
                 disabled={!referralCode}
+                className="shrink-0 justify-center"
               >
                 {copiedKey === 'code' ? <Check size={14} /> : <Copy size={14} />}
                 Copy
@@ -214,49 +224,49 @@ export function ReferralPanel({
           </div>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-line bg-ink/50 p-4">
-            <div className="flex items-center justify-between text-xs text-muted">
-              <span>Successful Referrals</span>
-              <UserCheck size={15} className="text-mint" />
+        <div className="grid w-full min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0 rounded-xl border border-line bg-ink/50 p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted">
+              <span className="min-w-0">Successful Referrals</span>
+              <UserCheck size={15} className="shrink-0 text-mint" />
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-mint">
+            <p className="mt-2 font-mono text-xl font-bold text-mint sm:text-2xl">
               {overview.stats.totalCompleted}
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-ink/50 p-4">
-            <div className="flex items-center justify-between text-xs text-muted">
-              <span>Pending Verification</span>
-              <UserPlus size={15} className="text-indigoAccent" />
+          <div className="min-w-0 rounded-xl border border-line bg-ink/50 p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted">
+              <span className="min-w-0">Pending Verification</span>
+              <UserPlus size={15} className="shrink-0 text-indigoAccent" />
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-foreground">
+            <p className="mt-2 font-mono text-xl font-bold text-foreground sm:text-2xl">
               {overview.stats.totalPending}
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-ink/50 p-4">
-            <div className="flex items-center justify-between text-xs text-muted">
-              <span>Referral XP Earned</span>
-              <Sparkles size={15} className="text-mint" />
+          <div className="min-w-0 rounded-xl border border-line bg-ink/50 p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted">
+              <span className="min-w-0">Referral XP Earned</span>
+              <Sparkles size={15} className="shrink-0 text-mint" />
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-foreground">
+            <p className="mt-2 font-mono text-xl font-bold text-foreground sm:text-2xl">
               +{overview.stats.totalXpEarned} XP
             </p>
           </div>
-          <div className="rounded-xl border border-line bg-ink/50 p-4">
-            <div className="flex items-center justify-between text-xs text-muted">
-              <span>Profile Followers</span>
-              <Users size={15} className="text-indigoAccent" />
+          <div className="min-w-0 rounded-xl border border-line bg-ink/50 p-3.5 sm:p-4">
+            <div className="flex items-center justify-between gap-2 text-xs text-muted">
+              <span className="min-w-0">Profile Followers</span>
+              <Users size={15} className="shrink-0 text-indigoAccent" />
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold text-foreground">
+            <p className="mt-2 font-mono text-xl font-bold text-foreground sm:text-2xl">
               {followersCount}{' '}
               <span className="text-xs font-normal text-muted">(+1 XP ea)</span>
             </p>
           </div>
         </div>
 
-        <div className="flex items-start gap-2 rounded-xl border border-line/70 bg-ink/40 px-4 py-3 text-xs text-muted">
+        <div className="flex min-w-0 items-start gap-2 rounded-xl border border-line/70 bg-ink/40 px-3.5 py-3 text-xs leading-5 text-muted sm:px-4">
           <ShieldCheck size={15} className="mt-0.5 shrink-0 text-mint" />
-          <p>
+          <p className="min-w-0">
             Anti-abuse protection: rewards require a verified new account signup
             and are granted at most once per referred member or unique follower.
             Self-referrals and existing accounts are excluded.
@@ -264,7 +274,7 @@ export function ReferralPanel({
         </div>
       </div>
 
-      <div className="rounded-2xl border border-line bg-panel p-6 space-y-4">
+      <div className="w-full min-w-0 max-w-full rounded-2xl border border-line bg-panel p-4 sm:p-6 space-y-4">
         <h3 className="text-base font-semibold text-foreground">
           Invited Members ({overview.referrals.length})
         </h3>
@@ -291,9 +301,9 @@ export function ReferralPanel({
               return (
                 <div
                   key={entry.id}
-                  className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                  className="flex min-w-0 flex-wrap items-center justify-between gap-3 px-3.5 py-3.5 sm:px-4"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex min-w-0 items-center gap-3">
                     <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-line bg-elevated text-xs font-bold text-mint">
                       {name[0]?.toUpperCase() ?? 'P'}
                     </div>
@@ -310,7 +320,7 @@ export function ReferralPanel({
                           {name}
                         </p>
                       )}
-                      <p className="text-[11px] text-muted">
+                      <p className="truncate text-[11px] text-muted">
                         {entry.referredUser?.username
                           ? `@${entry.referredUser.username} · `
                           : ''}
@@ -319,7 +329,7 @@ export function ReferralPanel({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
                     <Badge tone={isCompleted ? 'emerald' : 'indigo'}>
                       {isCompleted ? 'Completed' : 'Pending Verification'}
                     </Badge>
