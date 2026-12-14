@@ -201,4 +201,73 @@ describe('NotificationsList', () => {
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getByText('Database update failed')).toBeTruthy();
   });
+
+  it('clears individual, read, and all notifications via DELETE /api/notifications', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ data: { deleted: true } }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    render(
+      <NotificationsList
+        initialItems={SAMPLE_NOTIFICATIONS}
+        userId="user-me"
+      />
+    );
+
+    // 1. Clear single unread notification
+    const clearButtons = screen.getAllByRole('button', {
+      name: /^Clear notification$/i,
+    });
+    expect(clearButtons).toHaveLength(4);
+    fireEvent.click(clearButtons[0]);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/notifications',
+        expect.objectContaining({
+          method: 'DELETE',
+          body: JSON.stringify({
+            notificationId: '11111111-1111-4111-8111-111111111111',
+          }),
+        })
+      );
+    });
+    expect(screen.queryByText('Alice started following you')).toBeNull();
+
+    // 2. Clear read notifications (sample item 3 has read_at populated)
+    fireEvent.click(screen.getByRole('button', { name: /Clear read/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/notifications',
+        expect.objectContaining({
+          method: 'DELETE',
+          body: JSON.stringify({ clearRead: true }),
+        })
+      );
+    });
+    expect(screen.queryByText('New message from Alice')).toBeNull();
+
+    // 3. Clear all opens confirmation dialog before clearing remaining items
+    fireEvent.click(screen.getByRole('button', { name: /Clear all/i }));
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    const confirmButtons = screen.getAllByRole('button', {
+      name: /Clear all/i,
+    });
+    fireEvent.click(confirmButtons[confirmButtons.length - 1]);
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith(
+        '/api/notifications',
+        expect.objectContaining({
+          method: 'DELETE',
+          body: JSON.stringify({ clearAll: true }),
+        })
+      );
+    });
+    expect(screen.getByText("You're all caught up")).toBeTruthy();
+  });
 });

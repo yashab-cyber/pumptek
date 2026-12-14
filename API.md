@@ -129,7 +129,7 @@
 - `GET / POST /api/discussions`, `POST /api/discussions/[id]/vote`, `POST /api/discussions/[id]/bookmark` `[Implemented]`
 - `POST /api/comments`, `POST /api/reactions` `[Implemented]`
 - `GET / POST /api/conversations`, `GET / POST /api/conversations/[id]/messages` (`POST` supports text, shared `http(s)://` links, and private image attachments), `GET / POST /api/conversations/[id]/attachments` (participant-only PNG/JPEG/WebP/GIF upload `<= 5MB` + private stream) `[Implemented]`
-- `GET / PATCH /api/notifications` (`PATCH` marks notification IDs or all read) `[Implemented]`
+- `GET / PATCH / DELETE /api/notifications` (`PATCH` marks notification IDs or all read; `DELETE` clears `notificationId`, `clearRead: true`, or `clearAll: true` for caller) `[Implemented]`
 - `GET /api/leaderboard` (`category`, `period=weekly|monthly|all_time`, `page`, `limit`) `[Implemented]`
 
 ---

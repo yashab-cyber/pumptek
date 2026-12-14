@@ -70,18 +70,40 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
   const [signingOut, setSigningOut] = React.useState(false);
 
   React.useEffect(() => {
-    if (!user?.id) return;
+    const userId = user?.id;
+    if (!userId) return;
     const supabase = createClient();
 
+    async function refreshUnreadCount() {
+      const { count } = await supabase
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', userId!)
+        .is('read_at', null);
+      if (typeof count === 'number') setUnreadCount(count);
+    }
+
+    function handleLocalUnreadUpdate(event: Event) {
+      const custom = event as CustomEvent<number>;
+      if (typeof custom.detail === 'number') {
+        setUnreadCount(custom.detail);
+      }
+    }
+
+    window.addEventListener(
+      'pumptek:notifications-unread',
+      handleLocalUnreadUpdate
+    );
+
     const channel = supabase
-      .channel(`navbar-notifications:${user.id}`)
+      .channel(`navbar-notifications:${userId}`)
       .on(
         'postgres_changes',
         {
           event: 'INSERT',
           schema: 'public',
           table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
+          filter: `user_id=eq.${userId}`,
         },
         () => {
           setUnreadCount((count) => count + 1);
@@ -93,20 +115,27 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
           event: 'UPDATE',
           schema: 'public',
           table: 'notifications',
-          filter: `user_id=eq.${user.id}`,
+          filter: `user_id=eq.${userId}`,
         },
-        async () => {
-          const { count } = await supabase
-            .from('notifications')
-            .select('id', { count: 'exact', head: true })
-            .eq('user_id', user.id)
-            .is('read_at', null);
-          if (typeof count === 'number') setUnreadCount(count);
-        }
+        refreshUnreadCount
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        },
+        refreshUnreadCount
       )
       .subscribe();
 
     return () => {
+      window.removeEventListener(
+        'pumptek:notifications-unread',
+        handleLocalUnreadUpdate
+      );
       void supabase.removeChannel(channel);
     };
   }, [user?.id]);

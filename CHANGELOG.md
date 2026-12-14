@@ -4,6 +4,17 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.5.5-clear-notifications] - 2026-12-15
+
+### Added
+- **Clear Notifications (Single, Read, and Confirmed Clear All):**
+  - Added migration [20261214001400_notifications_delete_policy.sql](./supabase/migrations/20261214001400_notifications_delete_policy.sql) enabling `notifications_delete_own` DELETE RLS policy (`auth.uid() = user_id`) and `REPLICA IDENTITY FULL` on `public.notifications`.
+  - Implemented rate-limited `DELETE /api/notifications` in [app/api/notifications/route.ts](./app/api/notifications/route.ts) supporting `{ notificationId }`, `{ clearRead: true }`, and `{ clearAll: true }`.
+  - Upgraded [notifications-list.tsx](./components/notifications/notifications-list.tsx) and [navbar-client.tsx](./components/layout/navbar-client.tsx) with per-notification clear buttons, `Clear read`, confirmed `Clear all` dialog, Realtime `DELETE` subscription, and instant navbar unread badge synchronization.
+  - Added unit and API security guard tests in [notifications-list.test.tsx](./tests/unit/notifications-list.test.tsx) and [api-guards.test.ts](./tests/security/api-guards.test.ts).
+
+---
+
 ## [0.5.4-hero-mascot-responsive-fix] - 2026-12-14
 
 ### Fixed

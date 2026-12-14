@@ -314,4 +314,37 @@ describe('API Security & Authorization Guards', () => {
 
     expect(badAttachRes.status).toBe(400);
   });
+
+  it('requires authentication and explicit clear mode on DELETE /api/notifications', async () => {
+    const { DELETE: deleteNotifications } = await import(
+      '@/app/api/notifications/route'
+    );
+
+    const unauthRes = await deleteNotifications(
+      new Request('http://localhost/api/notifications', {
+        method: 'DELETE',
+        body: JSON.stringify({ clearAll: true }),
+      })
+    );
+    expect(unauthRes.status).toBe(401);
+
+    mockRequireApiActor.mockResolvedValue({
+      actor: {
+        authUser: { id: '22222222-2222-4222-8222-222222222222' },
+        profile: null,
+        roles: ['DEVELOPER'],
+        isAdmin: false,
+        isModeratorOrAdmin: false,
+      },
+      errorResponse: null,
+    });
+
+    const emptyPayloadRes = await deleteNotifications(
+      new Request('http://localhost/api/notifications', {
+        method: 'DELETE',
+        body: JSON.stringify({}),
+      })
+    );
+    expect(emptyPayloadRes.status).toBe(400);
+  });
 });

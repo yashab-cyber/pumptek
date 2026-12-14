@@ -15,10 +15,13 @@ import {
   MessageCircle,
   MessageSquare,
   Sparkles,
+  Trash2,
   UserPlus,
+  X,
 } from 'lucide-react';
 import { Badge, type BadgeTone } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/dialog';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { createClient } from '@/lib/supabase/client';
 import { cn, formatRelativeDate } from '@/lib/utils';
@@ -129,7 +132,21 @@ export function NotificationsList({
   const [filter, setFilter] = React.useState<FilterKey>('all');
   const [markingId, setMarkingId] = React.useState<string | null>(null);
   const [markingAll, setMarkingAll] = React.useState(false);
+  const [clearingId, setClearingId] = React.useState<string | null>(null);
+  const [clearingBulk, setClearingBulk] = React.useState<'read' | 'all' | null>(
+    null
+  );
+  const [clearAllConfirmOpen, setClearAllConfirmOpen] = React.useState(false);
   const [errorMessage, setErrorMessage] = React.useState<string | null>(null);
+
+  const emitUnreadCount = React.useCallback((nextItems: NotificationRecord[]) => {
+    if (typeof window !== 'undefined') {
+      const nextUnread = nextItems.filter((item) => !item.read_at).length;
+      window.dispatchEvent(
+        new CustomEvent('pumptek:notifications-unread', { detail: nextUnread })
+      );
+    }
+  }, []);
 
   React.useEffect(() => {
     const supabase = createClient();
@@ -165,6 +182,20 @@ export function NotificationsList({
           );
         }
       )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'notifications',
+          filter: `user_id=eq.${userId}`,
+        },
+        (payload) => {
+          const removedId = (payload.old as { id?: string } | null)?.id;
+          if (!removedId) return;
+          setItems((prev) => prev.filter((row) => row.id !== removedId));
+        }
+      )
       .subscribe();
 
     return () => {
@@ -176,6 +207,7 @@ export function NotificationsList({
     () => items.filter((item) => !item.read_at).length,
     [items]
   );
+  const readCount = items.length - unreadCount;
 
   const filterCounts = React.useMemo(() => {
     const counts: Record<FilterKey, number> = {
@@ -213,7 +245,11 @@ export function NotificationsList({
         return;
       }
       const now = new Date().toISOString();
-      setItems((prev) => prev.map((item) => ({ ...item, read_at: item.read_at ?? now })));
+      setItems((prev) => {
+        const next = prev.map((item) => ({ ...item, read_at: item.read_at ?? now }));
+        emitUnreadCount(next);
+        return next;
+      });
     } catch {
       setErrorMessage('Network error while marking notifications as read.');
     } finally {
@@ -236,15 +272,93 @@ export function NotificationsList({
         setErrorMessage(json?.error ?? 'Unable to update notification status.');
         return;
       }
-      setItems((prev) =>
-        prev.map((item) =>
+      setItems((prev) => {
+        const next = prev.map((item) =>
           item.id === id ? { ...item, read_at: item.read_at ?? now } : item
-        )
-      );
+        );
+        emitUnreadCount(next);
+        return next;
+      });
     } catch {
       setErrorMessage('Network error while updating notification.');
     } finally {
       setMarkingId(null);
+    }
+  }
+
+  async function clearOne(id: string) {
+    setClearingId(id);
+    setErrorMessage(null);
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notificationId: id }),
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMessage(json?.error ?? 'Unable to clear notification.');
+        return;
+      }
+      setItems((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        emitUnreadCount(next);
+        return next;
+      });
+    } catch {
+      setErrorMessage('Network error while clearing notification.');
+    } finally {
+      setClearingId(null);
+    }
+  }
+
+  async function clearReadNotifications() {
+    setClearingBulk('read');
+    setErrorMessage(null);
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clearRead: true }),
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMessage(json?.error ?? 'Unable to clear read notifications.');
+        return;
+      }
+      setItems((prev) => {
+        const next = prev.filter((item) => !item.read_at);
+        emitUnreadCount(next);
+        return next;
+      });
+    } catch {
+      setErrorMessage('Network error while clearing read notifications.');
+    } finally {
+      setClearingBulk(null);
+    }
+  }
+
+  async function clearAllNotifications() {
+    setClearingBulk('all');
+    setErrorMessage(null);
+    try {
+      const res = await fetch('/api/notifications', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ clearAll: true }),
+      });
+      if (!res.ok) {
+        const json = (await res.json().catch(() => null)) as { error?: string } | null;
+        setErrorMessage(json?.error ?? 'Unable to clear notifications.');
+        return;
+      }
+      setItems([]);
+      emitUnreadCount([]);
+      setClearAllConfirmOpen(false);
+    } catch {
+      setErrorMessage('Network error while clearing notifications.');
+    } finally {
+      setClearingBulk(null);
     }
   }
 
@@ -297,16 +411,37 @@ export function NotificationsList({
           })}
         </div>
 
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={markingAll}
-          disabled={unreadCount === 0}
-          onClick={markAll}
-        >
-          <CheckCheck className="h-4 w-4" />
-          Mark all read{unreadCount > 0 ? ` (${unreadCount})` : ''}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={markingAll}
+            disabled={unreadCount === 0 || clearingBulk !== null}
+            onClick={markAll}
+          >
+            <CheckCheck className="h-4 w-4" />
+            Mark all read{unreadCount > 0 ? ` (${unreadCount})` : ''}
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            loading={clearingBulk === 'read'}
+            disabled={readCount === 0 || clearingBulk !== null}
+            onClick={clearReadNotifications}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Clear read{readCount > 0 ? ` (${readCount})` : ''}
+          </Button>
+          <Button
+            variant="danger"
+            size="sm"
+            disabled={items.length === 0 || clearingBulk !== null}
+            onClick={() => setClearAllConfirmOpen(true)}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
+            Clear all
+          </Button>
+        </div>
       </div>
 
       {errorMessage && (
@@ -414,12 +549,34 @@ export function NotificationsList({
                       Mark read
                     </Button>
                   )}
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    aria-label="Clear notification"
+                    title="Clear notification"
+                    loading={clearingId === item.id}
+                    disabled={clearingBulk !== null}
+                    className="px-2 text-muted hover:text-rose-300"
+                    onClick={() => clearOne(item.id)}
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
               </div>
             );
           })}
         </div>
       )}
+
+      <ConfirmDialog
+        open={clearAllConfirmOpen}
+        onClose={() => setClearAllConfirmOpen(false)}
+        onConfirm={clearAllNotifications}
+        loading={clearingBulk === 'all'}
+        title="Clear all notifications?"
+        description="This permanently removes all notifications from your inbox."
+        confirmLabel="Clear all"
+      />
     </div>
   );
 }
