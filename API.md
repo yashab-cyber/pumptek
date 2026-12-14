@@ -49,7 +49,7 @@
 - **Response (`200` / `503`):** Returns database connectivity (`supabase`), environment readiness (`env.supabaseUrl`, `env.supabasePublishableKey`, optional capability flags `serviceRoleConfigured`, `githubTokenConfigured`, `solanaRpcConfigured`), and timestamp.
 
 ### `GET /api/profiles/me` & `PATCH /api/profiles/me` `[Implemented]`
-- **Auth:** Required. Updates own `users` profile, `developer_profiles`, and/or `creator_profiles`. Privileged columns (`primary_role` to `ADMIN`/`MODERATOR`, `is_verified`, `is_suspended`) are blocked at both Zod/service validation and Postgres triggers.
+- **Auth:** Required. Updates own `users` profile (including validated/normalized `xAccount` → `x_username` + canonical `https://x.com/<handle>` URL), `developer_profiles`, and/or `creator_profiles`. Privileged columns (`primary_role` to `ADMIN`/`MODERATOR`, `is_verified`, `is_suspended`) are blocked at both Zod/service validation and Postgres triggers.
 
 ### `POST /api/uploads/media` `[Implemented]`
 - **Auth:** Required. Accepts `multipart/form-data` (`file`, `bucket` in `avatars | project-media`), validates MIME (`image/png`, `image/jpeg`, `image/webp`) and file size ceilings (2MB avatars / 5MB project media), uploads under `${user.id}/...` in Supabase Storage.

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import type { Tables } from '@/types/database';
+import { parseXAccountInput } from '@/lib/validation/common';
 import type { ProfileUpdateInput } from '@/lib/validation/profiles';
 
 export type FullOwnProfile = {
@@ -73,6 +74,14 @@ export async function updateOwnProfile(
   const isDev = input.isDeveloper || input.primaryRole === 'DEVELOPER';
   const isCreator = input.isCreator || input.primaryRole === 'CREATOR';
 
+  const hasXUpdate =
+    input.xAccount !== undefined || input.creatorProfile?.xUrl !== undefined;
+  const resolvedX = hasXUpdate
+    ? parseXAccountInput(
+        input.xAccount !== undefined ? input.xAccount : input.creatorProfile?.xUrl
+      )
+    : null;
+
   const { data: updatedUser, error: userErr } = await supabase
     .from('users')
     .upsert(
@@ -83,6 +92,12 @@ export async function updateOwnProfile(
         bio: input.bio ?? null,
         avatar_url: input.avatarUrl ?? null,
         website_url: input.websiteUrl ?? null,
+        ...(resolvedX
+          ? {
+              x_username: resolvedX.xUsername,
+              x_url: resolvedX.xUrl,
+            }
+          : {}),
         primary_role: effectivePrimaryRole,
         is_developer: isDev,
         is_creator: isCreator,
@@ -131,7 +146,8 @@ export async function updateOwnProfile(
   if (isCreator && input.creatorProfile) {
     const cr = input.creatorProfile;
     const communityLinks: Record<string, string> = {};
-    if (cr.xUrl) communityLinks.x = cr.xUrl;
+    const effectiveXUrl = resolvedX ? resolvedX.xUrl : updatedUser.x_url;
+    if (effectiveXUrl) communityLinks.x = effectiveXUrl;
     if (cr.telegramUrl) communityLinks.telegram = cr.telegramUrl;
     if (cr.discordUrl) communityLinks.discord = cr.discordUrl;
 

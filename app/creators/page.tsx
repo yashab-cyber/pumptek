@@ -7,6 +7,7 @@ import { shortAddress } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Pagination } from '@/components/ui/pagination';
+import { XAccountLink } from '@/components/profiles/x-account-link';
 
 export const metadata: Metadata = {
   title: 'Pump Creator Directory',
@@ -178,17 +179,24 @@ export default async function CreatorsPage({
                     )}
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-line/70 pt-3 text-xs text-muted">
-                    <span>
-                      {publicWallet ? (
-                        <span className="inline-flex items-center gap-1 text-mint">
-                          <ShieldCheck size={13} />
-                          {shortAddress(publicWallet.address)}
-                        </span>
-                      ) : (
-                        'Wallet unverified'
-                      )}
-                    </span>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3 text-xs text-muted">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span>
+                        {publicWallet ? (
+                          <span className="inline-flex items-center gap-1 text-mint">
+                            <ShieldCheck size={13} />
+                            {shortAddress(publicWallet.address)}
+                          </span>
+                        ) : (
+                          'Wallet unverified'
+                        )}
+                      </span>
+                      <XAccountLink
+                        xUrl={user.x_url ?? creator.community_links?.x}
+                        xUsername={user.x_username}
+                        compact
+                      />
+                    </div>
                     <span className="font-mono text-indigo-300">
                       {user.reputation?.total_reputation ?? 0} REP
                     </span>

@@ -156,7 +156,7 @@ export async function getProjectBySlug(
       `
       *,
       category:project_categories!projects_category_id_fkey(id, slug, name),
-      owner:users!projects_owner_id_fkey(id, username, display_name, avatar_url, bio, github_username, github_url, is_verified, primary_role)
+      owner:users!projects_owner_id_fkey(id, username, display_name, avatar_url, bio, github_username, github_url, x_username, x_url, is_verified, primary_role)
     `
     )
     .eq('slug', slug)

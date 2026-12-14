@@ -66,6 +66,7 @@ erDiagram
 6. `20261214000600_reputation_moderation_audit_storage.sql` — `reputation_events`, `reputation_scores`, seeded `achievements`, `user_achievements`, `leaderboard_snapshots`, `reports`, `moderation_actions`, `audit_logs`, seeded `feature_flags`, `platform_announcements`, idempotent daily-capped reputation triggers, `admin_rollback_reputation_event` RPC, Storage buckets (`avatars` 2MB, `project-media` 5MB) + Storage RLS.
 7. `20261214000700_advisor_hardening_and_indexes.sql` — Revoked `EXECUTE` on `public.handle_new_user()` from `public, anon, authenticated`, added 13 covering FK indexes, added `admin_resolve_report` (`SECURITY INVOKER`).
 8. `20261214000800_anon_rls_predicate_grants.sql` — Granted `USAGE ON SCHEMA private` + `EXECUTE` on the 5 boolean RLS predicates (`is_admin`, `is_moderator_or_admin`, `is_active_user`, `is_collaboration_participant`, `is_collaboration_public`) to `anon, authenticated`, fixing `42501 permission denied` on public queries; revoked direct execution of `award_achievement_if_missing` and `record_reputation_event` from `public, anon, authenticated`.
+9. `20261214000900_user_x_account.sql` — Added validated `x_username` (`1–15` chars) and canonical `x_url` (`https://x.com/...` / `twitter.com`) columns + lowercase partial index on `public.users`, backfilling existing `creator_profiles.community_links->>'x'` entries.
 
 ---
 

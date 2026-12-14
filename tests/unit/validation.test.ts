@@ -3,6 +3,7 @@ import {
   isSafeHttpUrl,
   isValidPumpFunUrl,
   optionalSafeUrlSchema,
+  parseXAccountInput,
 } from '@/lib/validation/common';
 import { projectMutationSchema } from '@/lib/validation/projects';
 import { createLaunchSchema } from '@/lib/validation/launches';
@@ -73,5 +74,40 @@ describe('Validation & URL Sanitization', () => {
       isCreator: false,
     });
     expect(adminAttempt.success).toBe(false);
+  });
+
+  it('normalizes valid X @handles and profile URLs while rejecting unsafe inputs', () => {
+    expect(parseXAccountInput('@yashab_dev')).toEqual({
+      valid: true,
+      xUsername: 'yashab_dev',
+      xUrl: 'https://x.com/yashab_dev',
+    });
+    expect(parseXAccountInput('https://twitter.com/PumpTek_App')).toEqual({
+      valid: true,
+      xUsername: 'PumpTek_App',
+      xUrl: 'https://x.com/PumpTek_App',
+    });
+    expect(parseXAccountInput('')).toEqual({
+      valid: true,
+      xUsername: null,
+      xUrl: null,
+    });
+    expect(parseXAccountInput('https://evil.com/yashab').valid).toBe(false);
+    expect(parseXAccountInput('https://x.com/intent/tweet').valid).toBe(false);
+    expect(parseXAccountInput('javascript:alert(1)').valid).toBe(false);
+    expect(parseXAccountInput('bad-handle-name').valid).toBe(false);
+
+    const parsedProfile = profileUpdateSchema.safeParse({
+      username: 'yashab',
+      displayName: 'Yashab',
+      primaryRole: 'DEVELOPER',
+      isDeveloper: true,
+      isCreator: false,
+      xAccount: '@yashab_dev',
+    });
+    expect(parsedProfile.success).toBe(true);
+    if (parsedProfile.success) {
+      expect(parsedProfile.data.xAccount).toBe('https://x.com/yashab_dev');
+    }
   });
 });

@@ -92,7 +92,9 @@ export function ProfileEditor({
       | 'BUSY'
       | 'NOT_AVAILABLE') ?? 'OPEN'
   );
-  const [xUrl, setXUrl] = React.useState(links.x ?? '');
+  const [xAccount, setXAccount] = React.useState(
+    user?.x_url ?? (user?.x_username ? `@${user.x_username}` : links.x ?? '')
+  );
   const [telegramUrl, setTelegramUrl] = React.useState(links.telegram ?? '');
   const [discordUrl, setDiscordUrl] = React.useState(links.discord ?? '');
 
@@ -141,6 +143,7 @@ export function ProfileEditor({
         bio: bio.trim() || null,
         avatarUrl: avatarUrl.trim() || null,
         websiteUrl: websiteUrl.trim() || null,
+        xAccount: xAccount.trim() || null,
         primaryRole,
         isDeveloper: isDeveloper || primaryRole === 'DEVELOPER',
         isCreator: isCreator || primaryRole === 'CREATOR',
@@ -167,7 +170,7 @@ export function ProfileEditor({
                 availabilityStatus: creatorAvailability,
                 preferredCategories: [],
                 openToCollaborate: creatorAvailability !== 'NOT_AVAILABLE',
-                xUrl: xUrl.trim() || null,
+                xUrl: xAccount.trim() || null,
                 telegramUrl: telegramUrl.trim() || null,
                 discordUrl: discordUrl.trim() || null,
               }
@@ -181,7 +184,13 @@ export function ProfileEditor({
       });
       const json = await res.json();
       if (!res.ok) {
-        setErrorMsg(json.error ?? 'Could not save profile.');
+        const fieldErrors = json.issues?.fieldErrors as
+          | Record<string, string[] | undefined>
+          | undefined;
+        const firstFieldMsg = fieldErrors
+          ? Object.values(fieldErrors).flat().find(Boolean)
+          : undefined;
+        setErrorMsg(firstFieldMsg ?? json.error ?? 'Could not save profile.');
         return;
       }
 
@@ -336,12 +345,21 @@ export function ProfileEditor({
               />
             </label>
           </div>
-          <Input
-            label="Website URL"
-            value={websiteUrl}
-            onChange={(e) => setWebsiteUrl(e.target.value)}
-            placeholder="https://yoursite.dev"
-          />
+          <div className="space-y-4">
+            <Input
+              label="Website URL"
+              value={websiteUrl}
+              onChange={(e) => setWebsiteUrl(e.target.value)}
+              placeholder="https://yoursite.dev"
+            />
+            <Input
+              label="X (Twitter) Account"
+              value={xAccount}
+              onChange={(e) => setXAccount(e.target.value)}
+              placeholder="@handle or https://x.com/handle"
+              hint="Visible across your public profile and directories."
+            />
+          </div>
         </div>
       </div>
 
@@ -447,13 +465,7 @@ export function ProfileEditor({
             onChange={(e) => setCreatorExperience(e.target.value)}
             placeholder="Describe your community-building track record and what tech projects you partner with."
           />
-          <div className="grid gap-4 sm:grid-cols-3">
-            <Input
-              label="X / Twitter URL"
-              value={xUrl}
-              onChange={(e) => setXUrl(e.target.value)}
-              placeholder="https://x.com/handle"
-            />
+          <div className="grid gap-4 sm:grid-cols-2">
             <Input
               label="Telegram URL"
               value={telegramUrl}

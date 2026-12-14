@@ -39,6 +39,92 @@ export const optionalSafeUrlSchema = z
     message: 'Must be a valid http:// or https:// URL',
   });
 
+const X_HANDLE_RE = /^[a-zA-Z0-9_]{1,15}$/;
+const RESERVED_X_SEGMENTS = new Set([
+  'home',
+  'explore',
+  'notifications',
+  'messages',
+  'i',
+  'intent',
+  'search',
+  'share',
+  'settings',
+  'compose',
+  'hashtag',
+]);
+
+/**
+ * Normalizes an X (formerly Twitter) @handle or x.com/twitter.com profile URL
+ * into a validated handle + canonical https://x.com/<handle> URL.
+ */
+export function parseXAccountInput(raw: string | null | undefined): {
+  valid: boolean;
+  xUsername: string | null;
+  xUrl: string | null;
+} {
+  const trimmed = (raw ?? '').trim();
+  if (!trimmed) {
+    return { valid: true, xUsername: null, xUrl: null };
+  }
+
+  if (!trimmed.includes('://') && !trimmed.includes('/')) {
+    const handle = trimmed.startsWith('@') ? trimmed.slice(1) : trimmed;
+    if (!X_HANDLE_RE.test(handle) || RESERVED_X_SEGMENTS.has(handle.toLowerCase())) {
+      return { valid: false, xUsername: null, xUrl: null };
+    }
+    return {
+      valid: true,
+      xUsername: handle,
+      xUrl: `https://x.com/${handle}`,
+    };
+  }
+
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+      return { valid: false, xUsername: null, xUrl: null };
+    }
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host !== 'x.com' &&
+      host !== 'www.x.com' &&
+      host !== 'twitter.com' &&
+      host !== 'www.twitter.com' &&
+      host !== 'mobile.twitter.com'
+    ) {
+      return { valid: false, xUsername: null, xUrl: null };
+    }
+    const firstSegment = parsed.pathname.split('/').filter(Boolean)[0] ?? '';
+    const handle = firstSegment.startsWith('@')
+      ? firstSegment.slice(1)
+      : firstSegment;
+    if (!X_HANDLE_RE.test(handle) || RESERVED_X_SEGMENTS.has(handle.toLowerCase())) {
+      return { valid: false, xUsername: null, xUrl: null };
+    }
+    return {
+      valid: true,
+      xUsername: handle,
+      xUrl: `https://x.com/${handle}`,
+    };
+  } catch {
+    return { valid: false, xUsername: null, xUrl: null };
+  }
+}
+
+export const optionalXAccountSchema = z
+  .string()
+  .trim()
+  .max(200, 'X account or URL is too long')
+  .optional()
+  .nullable()
+  .refine((value) => parseXAccountInput(value).valid, {
+    message: 'Enter a valid X @handle (1–15 chars) or https://x.com/handle URL',
+  })
+  .transform((value) =>
+    value === undefined ? undefined : parseXAccountInput(value).xUrl
+  );
+
 export const requiredSafeUrlSchema = z
   .string()
   .trim()

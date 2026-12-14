@@ -20,6 +20,7 @@ import {
   type CommentItem,
 } from '@/components/projects/project-comments';
 import { ProjectMilestones } from '@/components/projects/project-milestones';
+import { XAccountLink } from '@/components/profiles/x-account-link';
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -55,6 +56,8 @@ export default async function ProjectDetailPage({ params }: Props) {
     bio: string | null;
     github_username: string | null;
     github_url: string | null;
+    x_username: string | null;
+    x_url: string | null;
     is_verified: boolean;
     primary_role: string;
   } | null;
@@ -228,6 +231,15 @@ export default async function ProjectDetailPage({ params }: Props) {
                   <p className="text-xs text-muted">
                     {ownerObj?.primary_role ?? 'DEVELOPER'}
                   </p>
+                  {ownerObj?.x_url && (
+                    <div className="mt-1.5">
+                      <XAccountLink
+                        xUrl={ownerObj.x_url}
+                        xUsername={ownerObj.x_username}
+                        compact
+                      />
+                    </div>
+                  )}
                 </div>
                 {ownerObj?.username && (
                   <Link

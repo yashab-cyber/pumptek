@@ -6,6 +6,7 @@ import { searchDevelopers } from '@/lib/services/directories.service';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Pagination } from '@/components/ui/pagination';
+import { XAccountLink } from '@/components/profiles/x-account-link';
 
 export const metadata: Metadata = {
   title: 'Developer Directory',
@@ -191,8 +192,15 @@ export default async function DevelopersPage({
                     )}
                   </div>
 
-                  <div className="mt-5 flex items-center justify-between border-t border-line/70 pt-3 text-xs text-muted">
-                    <span>{dev.experience_level}</span>
+                  <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line/70 pt-3 text-xs text-muted">
+                    <div className="flex items-center gap-2">
+                      <span>{dev.experience_level}</span>
+                      <XAccountLink
+                        xUrl={user.x_url}
+                        xUsername={user.x_username}
+                        compact
+                      />
+                    </div>
                     <span className="font-mono text-mint">
                       {user.reputation?.total_reputation ?? 0} REP
                     </span>

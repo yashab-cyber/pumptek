@@ -1875,6 +1875,8 @@ export type Database = {
           updated_at: string
           username: string | null
           website_url: string | null
+          x_url: string | null
+          x_username: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1897,6 +1899,8 @@ export type Database = {
           updated_at?: string
           username?: string | null
           website_url?: string | null
+          x_url?: string | null
+          x_username?: string | null
         }
         Update: {
           avatar_url?: string | null
@@ -1918,6 +1922,8 @@ export type Database = {
           updated_at?: string
           username?: string | null
           website_url?: string | null
+          x_url?: string | null
+          x_username?: string | null
         }
         Relationships: []
       }
@@ -2227,4 +2233,3 @@ export const Constants = {
     Enums: {},
   },
 } as const
-

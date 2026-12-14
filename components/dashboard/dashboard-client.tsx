@@ -20,6 +20,7 @@ import { formatRelativeDate } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/states';
 import { ProfileEditor } from '@/components/profiles/profile-editor';
+import { XAccountLink } from '@/components/profiles/x-account-link';
 import { WalletVerificationPanel } from '@/components/wallet/wallet-verification-panel';
 
 type DashboardTab =
@@ -106,6 +107,15 @@ export function DashboardClient({
               {user?.username ? `@${user.username} · ` : ''}
               {email ?? 'Authenticated session'}
             </p>
+            {user?.x_url && (
+              <div className="mt-2">
+                <XAccountLink
+                  xUrl={user.x_url}
+                  xUsername={user.x_username}
+                  compact
+                />
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-3">

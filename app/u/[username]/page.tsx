@@ -21,6 +21,7 @@ import {
   StartMessageButton,
   UserFollowButton,
 } from '@/components/profiles/user-actions';
+import { XAccountLink } from '@/components/profiles/x-account-link';
 
 type Props = { params: Promise<{ username: string }> };
 
@@ -110,6 +111,15 @@ export default async function PublicProfilePage({ params }: Props) {
                     )}
                   </a>
                 )}
+                <XAccountLink
+                  xUrl={
+                    user.x_url ??
+                    ((creatorProfile?.community_links as Record<string, string> | null)
+                      ?.x ??
+                      null)
+                  }
+                  xUsername={user.x_username}
+                />
                 {user.website_url && (
                   <a
                     href={user.website_url}
@@ -119,6 +129,44 @@ export default async function PublicProfilePage({ params }: Props) {
                   >
                     <Globe size={14} />
                     Website
+                    <ExternalLink size={11} />
+                  </a>
+                )}
+                {(creatorProfile?.community_links as Record<string, string> | null)
+                  ?.telegram && (
+                  <a
+                    href={
+                      (
+                        creatorProfile?.community_links as Record<
+                          string,
+                          string
+                        >
+                      ).telegram
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-slate-300 hover:text-mint"
+                  >
+                    Telegram
+                    <ExternalLink size={11} />
+                  </a>
+                )}
+                {(creatorProfile?.community_links as Record<string, string> | null)
+                  ?.discord && (
+                  <a
+                    href={
+                      (
+                        creatorProfile?.community_links as Record<
+                          string,
+                          string
+                        >
+                      ).discord
+                    }
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-slate-300 hover:text-mint"
+                  >
+                    Discord
                     <ExternalLink size={11} />
                   </a>
                 )}

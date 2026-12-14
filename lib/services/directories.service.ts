@@ -29,7 +29,7 @@ export async function searchDevelopers(input: DeveloperQuery) {
       user_id, headline, skills, tech_stack, experience_level,
       availability_status, portfolio_url, github_url, open_to_collaborate, updated_at,
       user:users!developer_profiles_user_id_fkey(
-        id, username, display_name, avatar_url, bio, is_verified, github_verified_at,
+        id, username, display_name, avatar_url, bio, is_verified, github_verified_at, x_username, x_url,
         reputation:reputation_scores(total_reputation, level)
       )
     `,
@@ -81,6 +81,8 @@ export async function searchDevelopers(input: DeveloperQuery) {
       bio: string | null;
       is_verified: boolean;
       github_verified_at: string | null;
+      x_username: string | null;
+      x_url: string | null;
       reputation: { total_reputation: number; level: number } | null;
     } | null;
   };
@@ -109,7 +111,7 @@ export async function searchCreators(input: CreatorQuery) {
       user_id, headline, launch_experience_summary, community_links,
       availability_status, open_to_collaborate, public_launches_count, updated_at,
       user:users!creator_profiles_user_id_fkey(
-        id, username, display_name, avatar_url, bio, is_verified,
+        id, username, display_name, avatar_url, bio, is_verified, x_username, x_url,
         reputation:reputation_scores(total_reputation, level),
         wallets(address, verification_status, is_public)
       )
@@ -154,6 +156,8 @@ export async function searchCreators(input: CreatorQuery) {
       avatar_url: string | null;
       bio: string | null;
       is_verified: boolean;
+      x_username: string | null;
+      x_url: string | null;
       reputation: { total_reputation: number; level: number } | null;
       wallets: Array<{
         address: string;

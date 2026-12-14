@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { optionalSafeUrlSchema } from './common';
+import { optionalSafeUrlSchema, optionalXAccountSchema } from './common';
 
 export const publicAccountRoleSchema = z.enum([
   'COMMUNITY',
@@ -39,6 +39,7 @@ export const profileUpdateSchema = z.object({
     .transform((v) => (v ? v : null)),
   avatarUrl: optionalSafeUrlSchema,
   websiteUrl: optionalSafeUrlSchema,
+  xAccount: optionalXAccountSchema,
   primaryRole: publicAccountRoleSchema,
   isDeveloper: z.boolean(),
   isCreator: z.boolean(),
@@ -81,7 +82,7 @@ export const profileUpdateSchema = z.object({
       availabilityStatus: availabilityStatusSchema.default('OPEN'),
       preferredCategories: z.array(z.string().trim().max(60)).max(8).default([]),
       openToCollaborate: z.boolean().default(true),
-      xUrl: optionalSafeUrlSchema,
+      xUrl: optionalXAccountSchema,
       telegramUrl: optionalSafeUrlSchema,
       discordUrl: optionalSafeUrlSchema,
     })

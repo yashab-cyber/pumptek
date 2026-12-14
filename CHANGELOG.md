@@ -4,6 +4,17 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.4.0-x-accounts] - 2026-12-14
+
+### Added
+- **Universal User X (Twitter) Account Linking:**
+  - Added migration [20261214000900_user_x_account.sql](./supabase/migrations/20261214000900_user_x_account.sql) adding `x_username`, canonical `x_url`, format constraints, partial lowercase index, and backfill from `creator_profiles.community_links->>'x'`; regenerated [types/database.ts](./types/database.ts).
+  - Added strict `parseXAccountInput` & `optionalXAccountSchema` validation in [common.ts](./lib/validation/common.ts) and [profiles.ts](./lib/validation/profiles.ts) accepting `@handle` or `x.com`/`twitter.com` profile URLs while blocking non-X domains and unsafe schemes.
+  - Enabled X account editing for all user roles (Community, Developer, Creator) in [profile-editor.tsx](./components/profiles/profile-editor.tsx) and displayed X links via [x-account-link.tsx](./components/profiles/x-account-link.tsx) across `/u/[username]`, `/dashboard`, `/developers`, `/creators`, and `/projects/[slug]`.
+  - Added unit tests for X handle/URL parsing & schema guards in [validation.test.ts](./tests/unit/validation.test.ts).
+
+---
+
 ## [0.3.1-vercel-optional-readme] - 2026-12-14
 
 ### Added & Updated
