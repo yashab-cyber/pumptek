@@ -129,4 +129,105 @@ describe('MessagesClient social DM inbox', () => {
     fireEvent.click(screen.getByLabelText('Back to conversations'));
     expect(screen.getByText('Select a user to view messages')).toBeTruthy();
   });
+
+  it('renders shared HTTP(S) links, supports inserting links, and opens shared images in a lightbox', async () => {
+    const convId = '11111111-1111-4111-8111-111111111111';
+    const imageUrl = `/api/conversations/${convId}/attachments?path=${encodeURIComponent(
+      `${convId}/user-alice/33333333-3333-4333-8333-333333333333.png`
+    )}`;
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ data: {} }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      })
+    );
+
+    render(
+      <MessagesClient
+        currentUserId="user-me"
+        initialConversations={[
+          {
+            id: convId,
+            last_message_at: '2026-12-14T00:05:00.000Z',
+            last_message: {
+              id: 'msg-img',
+              sender_id: 'user-alice',
+              body: 'Shared an image',
+              attachment_url: imageUrl,
+              attachment_type: 'IMAGE',
+              created_at: '2026-12-14T00:05:00.000Z',
+            },
+            participants: [
+              {
+                user_id: 'user-me',
+                last_read_at: '2026-12-14T00:06:00.000Z',
+                user: null,
+              },
+              {
+                user_id: 'user-alice',
+                last_read_at: '2026-12-14T00:05:00.000Z',
+                user: {
+                  id: 'user-alice',
+                  username: 'alice_creator',
+                  display_name: 'Alice Creator',
+                  avatar_url: null,
+                  primary_role: 'CREATOR',
+                  is_verified: true,
+                },
+              },
+            ],
+          },
+        ]}
+        discoverUsers={[]}
+        initialActiveId={convId}
+        initialMessages={[
+          {
+            id: 'msg-link',
+            conversation_id: convId,
+            sender_id: 'user-alice',
+            body: 'Repo: https://github.com/vercel/next.js',
+            attachment_url: null,
+            attachment_type: null,
+            created_at: '2026-12-14T00:01:00.000Z',
+          },
+          {
+            id: 'msg-img',
+            conversation_id: convId,
+            sender_id: 'user-alice',
+            body: 'Shared an image',
+            attachment_url: imageUrl,
+            attachment_type: 'IMAGE',
+            created_at: '2026-12-14T00:05:00.000Z',
+          },
+        ]}
+        blockedUserIds={[]}
+      />
+    );
+
+    // Inline link & domain preview render safely with external attributes
+    const anchor = screen.getByRole('link', {
+      name: 'https://github.com/vercel/next.js',
+    }) as HTMLAnchorElement;
+    expect(anchor.getAttribute('href')).toBe(
+      'https://github.com/vercel/next.js'
+    );
+    expect(anchor.getAttribute('target')).toBe('_blank');
+
+    // Link insertion toolbar validates & appends URL to message input
+    fireEvent.click(screen.getByLabelText('Insert link'));
+    fireEvent.change(screen.getByLabelText('Link URL input'), {
+      target: { value: 'pump.fun/coin/abc' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Add link' }));
+    const textarea = screen.getByLabelText('Message input') as HTMLTextAreaElement;
+    expect(textarea.value).toContain('https://pump.fun/coin/abc');
+
+    // Image attachment renders cleanly and opens lightbox dialog on click
+    const imgBtn = screen.getByLabelText('View shared image');
+    expect(imgBtn).toBeTruthy();
+    fireEvent.click(imgBtn);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByAltText('Shared image preview')).toBeTruthy();
+  });
 });

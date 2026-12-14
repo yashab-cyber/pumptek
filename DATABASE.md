@@ -70,6 +70,7 @@ erDiagram
 10. `20261214001000_announcements_archive_and_notify.sql` — Added `updated_at` on `public.platform_announcements`, automatic archival of previous active banners (`platform_announcements_archive_previous` BEFORE trigger), and automatic per-user `ANNOUNCEMENT` notification broadcast (`platform_announcements_notify_users` AFTER INSERT trigger).
 11. `20261214001100_comprehensive_user_notifications.sql` — Added `notifications_user_created_idx`, upgraded `private.handle_new_message()` and `private.handle_collaboration_activity_notify()` (supporting proposals, approvals, revisions, status/visibility updates, milestones, progress updates, and block filtering), and added trigger-driven user notifications across `follows`, `project_follows`, `project_votes`, `comments` (+ `@username` mentions), `discussions`, `reactions`, `project_milestones`, `token_launches`, `user_achievements`, user verification/role updates, project moderation/featuring, and report resolutions.
 12. `20261214001200_fix_comment_notify_record_vars.sql` — Replaced conditionally unassigned PL/pgSQL record checks in `private.handle_comment_notify()` with explicit scalar variables and branch guards.
+13. `20261214001300_message_attachments.sql` — Added `attachment_url` + `attachment_type` columns & check constraint on `public.messages`, `private.try_parse_uuid()` helper, and private `attachments` Supabase Storage bucket (`public: false`, 5 MB, PNG/JPEG/WebP/GIF) with conversation-scoped participant RLS.
 
 ---
 
@@ -78,6 +79,7 @@ erDiagram
 - **Storage Buckets (`storage.buckets`):**
   - `avatars` (public read, 2 MB max, `image/png`, `image/jpeg`, `image/webp`; insert/update/delete restricted to caller folder `${auth.uid()}/...`).
   - `project-media` (public read, 5 MB max, `image/png`, `image/jpeg`, `image/webp`; insert/update/delete restricted to caller folder `${auth.uid()}/...`).
+  - `attachments` (private `public: false`, 5 MB max, `image/png`, `image/jpeg`, `image/webp`, `image/gif`; select/insert/delete restricted to `${conversation_id}/${sender_id}/...` for active conversation participants).
 - **Supabase Realtime (`supabase_realtime`):**
   - Enabled for `public.messages`, `public.notifications`, and `public.collaboration_activities` (RLS-enforced).
 - **Indexes & Constraints:**

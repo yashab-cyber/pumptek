@@ -65,7 +65,9 @@ export default async function MessagesPage({
           .order('last_message_at', { ascending: false }),
         supabase
           .from('messages')
-          .select('id, conversation_id, sender_id, body, created_at')
+          .select(
+            'id, conversation_id, sender_id, body, attachment_url, attachment_type, created_at'
+          )
           .in('conversation_id', convIds)
           .is('deleted_at', null)
           .order('created_at', { ascending: false })
@@ -75,7 +77,14 @@ export default async function MessagesPage({
 
   const latestByConversation = new Map<
     string,
-    { id: string; sender_id: string; body: string; created_at: string }
+    {
+      id: string;
+      sender_id: string;
+      body: string;
+      attachment_url: string | null;
+      attachment_type: string | null;
+      created_at: string;
+    }
   >();
   for (const msg of latestMsgsRes.data ?? []) {
     if (!latestByConversation.has(msg.conversation_id)) {
@@ -83,6 +92,8 @@ export default async function MessagesPage({
         id: msg.id,
         sender_id: msg.sender_id,
         body: msg.body,
+        attachment_url: msg.attachment_url,
+        attachment_type: msg.attachment_type,
         created_at: msg.created_at,
       });
     }
@@ -101,7 +112,9 @@ export default async function MessagesPage({
     ? (
         await supabase
           .from('messages')
-          .select('id, conversation_id, sender_id, body, created_at')
+          .select(
+            'id, conversation_id, sender_id, body, attachment_url, attachment_type, created_at'
+          )
           .eq('conversation_id', activeId)
           .is('deleted_at', null)
           .order('created_at', { ascending: true })

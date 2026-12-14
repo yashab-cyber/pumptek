@@ -3,38 +3,15 @@ import { apiError, apiSuccess } from '@/lib/security/api-response';
 import { requireApiActor } from '@/lib/security/auth';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { createClient } from '@/lib/supabase/server';
+import {
+  hasValidImageMagicBytes,
+  STANDARD_IMAGE_MIME_EXTENSIONS,
+} from '@/lib/validation/media';
 
 const BUCKET_LIMITS = {
   avatars: { maxBytes: 2 * 1024 * 1024, label: '2MB' },
   'project-media': { maxBytes: 5 * 1024 * 1024, label: '5MB' },
 } as const;
-
-const MIME_EXTENSIONS: Record<string, string> = {
-  'image/png': 'png',
-  'image/jpeg': 'jpg',
-  'image/webp': 'webp',
-};
-
-function hasValidImageMagicBytes(bytes: Uint8Array, mime: string): boolean {
-  if (bytes.length < 12) return false;
-  if (mime === 'image/png') {
-    return (
-      bytes[0] === 0x89 &&
-      bytes[1] === 0x50 &&
-      bytes[2] === 0x4e &&
-      bytes[3] === 0x47
-    );
-  }
-  if (mime === 'image/jpeg') {
-    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  }
-  if (mime === 'image/webp') {
-    const riff = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
-    const webp = String.fromCharCode(bytes[8], bytes[9], bytes[10], bytes[11]);
-    return riff === 'RIFF' && webp === 'WEBP';
-  }
-  return false;
-}
 
 export async function POST(request: Request) {
   const { actor, errorResponse } = await requireApiActor();
@@ -65,7 +42,10 @@ export async function POST(request: Request) {
     return apiError('Image file is required.', 'VALIDATION_ERROR', 400);
   }
 
-  const ext = MIME_EXTENSIONS[file.type];
+  const ext =
+    STANDARD_IMAGE_MIME_EXTENSIONS[
+      file.type as keyof typeof STANDARD_IMAGE_MIME_EXTENSIONS
+    ];
   if (!ext) {
     return apiError(
       'Only PNG, JPEG, and WebP images are permitted.',

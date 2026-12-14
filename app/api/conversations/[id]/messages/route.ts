@@ -4,6 +4,20 @@ import { requireApiActor } from '@/lib/security/auth';
 import { enforceRateLimit } from '@/lib/security/rate-limit';
 import { createClient } from '@/lib/supabase/server';
 import { uuidSchema } from '@/lib/validation/common';
+import { isSafeConversationAttachmentUrl } from '@/lib/validation/media';
+
+const createMessageSchema = z
+  .object({
+    body: z.string().trim().max(4000).optional().default(''),
+    attachmentUrl: z.string().trim().max(500).optional().nullable(),
+    attachmentType: z.enum(['IMAGE']).optional().nullable(),
+  })
+  .refine(
+    (value) => value.body.length > 0 || Boolean(value.attachmentUrl),
+    {
+      message: 'Message text or image attachment is required.',
+    }
+  );
 
 export async function GET(
   _request: Request,
@@ -37,7 +51,7 @@ export async function GET(
     .from('messages')
     .select(
       `
-      id, conversation_id, sender_id, body, created_at,
+      id, conversation_id, sender_id, body, attachment_url, attachment_type, created_at,
       sender:users!messages_sender_id_fkey(id, username, display_name, avatar_url)
     `
     )
@@ -81,12 +95,24 @@ export async function POST(
   );
   if (limited) return limited;
 
-  const parsed = z
-    .object({ body: z.string().trim().min(1).max(4000) })
-    .safeParse(await request.json().catch(() => null));
+  const parsed = createMessageSchema.safeParse(
+    await request.json().catch(() => null)
+  );
   if (!parsed.success) {
     return apiError(
-      'Message body must be 1–4000 characters.',
+      'Message must include text (up to 4000 characters) or an image attachment.',
+      'VALIDATION_ERROR',
+      400
+    );
+  }
+
+  const attachmentUrl = parsed.data.attachmentUrl || null;
+  if (
+    attachmentUrl &&
+    !isSafeConversationAttachmentUrl(attachmentUrl, conversationId)
+  ) {
+    return apiError(
+      'Invalid attachment URL for this conversation.',
       'VALIDATION_ERROR',
       400
     );
@@ -108,16 +134,20 @@ export async function POST(
     );
   }
 
+  const messageBody = parsed.data.body || 'Shared an image';
+
   const { data: message, error } = await supabase
     .from('messages')
     .insert({
       conversation_id: conversationId,
       sender_id: actor.authUser.id,
-      body: parsed.data.body,
+      body: messageBody,
+      attachment_url: attachmentUrl,
+      attachment_type: attachmentUrl ? 'IMAGE' : null,
     })
     .select(
       `
-      id, conversation_id, sender_id, body, created_at,
+      id, conversation_id, sender_id, body, attachment_url, attachment_type, created_at,
       sender:users!messages_sender_id_fkey(id, username, display_name, avatar_url)
     `
     )

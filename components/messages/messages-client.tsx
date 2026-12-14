@@ -9,14 +9,24 @@ import {
   Ban,
   CheckCircle2,
   ChevronLeft,
+  ExternalLink,
+  ImagePlus,
+  Link2,
   MessageSquare,
   Search,
   Send,
   ShieldAlert,
   SquarePen,
+  X,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { cn, formatRelativeDate } from '@/lib/utils';
+import {
+  ATTACHMENT_IMAGE_MIME_EXTENSIONS,
+  extractUniqueMessageLinks,
+  isSafeHttpUrl,
+  tokenizeMessageLinks,
+} from '@/lib/validation/media';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
@@ -44,6 +54,8 @@ type ConversationSummary = {
     id: string;
     sender_id: string;
     body: string;
+    attachment_url?: string | null;
+    attachment_type?: string | null;
     created_at: string;
   } | null;
 };
@@ -53,8 +65,12 @@ type MessageItem = {
   conversation_id: string;
   sender_id: string;
   body: string;
+  attachment_url?: string | null;
+  attachment_type?: string | null;
   created_at: string;
 };
+
+const MAX_ATTACHMENT_BYTES = 5 * 1024 * 1024;
 
 function UserAvatar({
   user,
@@ -132,8 +148,22 @@ export function MessagesClient({
     null
   );
 
+  const [pendingAttachment, setPendingAttachment] = React.useState<{
+    url: string;
+    previewUrl: string;
+    name: string;
+  } | null>(null);
+  const [uploadingAttachment, setUploadingAttachment] = React.useState(false);
+  const [linkInputOpen, setLinkInputOpen] = React.useState(false);
+  const [linkUrlInput, setLinkUrlInput] = React.useState('');
+  const [lightboxImage, setLightboxImage] = React.useState<{
+    url: string;
+    caption?: string;
+  } | null>(null);
+
   const activeIdRef = React.useRef<string | null>(activeId);
   const messagesEndRef = React.useRef<HTMLDivElement | null>(null);
+  const fileInputRef = React.useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
     activeIdRef.current = activeId;
@@ -173,9 +203,35 @@ export function MessagesClient({
     [currentUserId]
   );
 
+  const clearPendingAttachment = React.useCallback(() => {
+    setPendingAttachment((prev) => {
+      if (prev?.previewUrl.startsWith('blob:') && typeof URL.revokeObjectURL === 'function') {
+        URL.revokeObjectURL(prev.previewUrl);
+      }
+      return null;
+    });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  }, []);
+
+  React.useEffect(() => {
+    return () => {
+      if (
+        pendingAttachment?.previewUrl.startsWith('blob:') &&
+        typeof URL.revokeObjectURL === 'function'
+      ) {
+        URL.revokeObjectURL(pendingAttachment.previewUrl);
+      }
+    };
+  }, [pendingAttachment]);
+
   async function selectConversation(id: string) {
     setActiveId(id);
     setLoadingThread(true);
+    clearPendingAttachment();
+    setLinkInputOpen(false);
+    setLinkUrlInput('');
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', `/messages?c=${id}`);
     }
@@ -200,6 +256,9 @@ export function MessagesClient({
 
   function backToConversationList() {
     setActiveId(null);
+    clearPendingAttachment();
+    setLinkInputOpen(false);
+    setLinkUrlInput('');
     if (typeof window !== 'undefined') {
       window.history.replaceState(null, '', '/messages');
     }
@@ -234,6 +293,8 @@ export function MessagesClient({
                   id: incoming.id,
                   sender_id: incoming.sender_id,
                   body: incoming.body,
+                  attachment_url: incoming.attachment_url ?? null,
+                  attachment_type: incoming.attachment_type ?? null,
                   created_at: incoming.created_at,
                 },
                 participants:
@@ -267,15 +328,145 @@ export function MessagesClient({
     };
   }, [currentUserId]);
 
+  async function uploadAttachmentFile(file: File) {
+    if (!activeId || isBlocked || uploadingAttachment) return;
+
+    if (!(file.type in ATTACHMENT_IMAGE_MIME_EXTENSIONS)) {
+      toast({
+        title: 'Unsupported file type',
+        description: 'Only PNG, JPEG, WebP, and GIF images are supported.',
+        tone: 'error',
+      });
+      return;
+    }
+
+    if (file.size <= 0 || file.size > MAX_ATTACHMENT_BYTES) {
+      toast({
+        title: 'Image too large',
+        description: 'Image attachments must be 5MB or smaller.',
+        tone: 'error',
+      });
+      return;
+    }
+
+    setUploadingAttachment(true);
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+
+      const res = await fetch(`/api/conversations/${activeId}/attachments`, {
+        method: 'POST',
+        body: formData,
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.data?.url) {
+        toast({
+          title: 'Upload failed',
+          description: json?.error ?? 'Could not upload image attachment.',
+          tone: 'error',
+        });
+        return;
+      }
+
+      const previewUrl =
+        typeof URL.createObjectURL === 'function'
+          ? URL.createObjectURL(file)
+          : (json.data.url as string);
+
+      setPendingAttachment((prev) => {
+        if (
+          prev?.previewUrl.startsWith('blob:') &&
+          typeof URL.revokeObjectURL === 'function'
+        ) {
+          URL.revokeObjectURL(prev.previewUrl);
+        }
+        return {
+          url: json.data.url as string,
+          previewUrl,
+          name: file.name || 'image',
+        };
+      });
+    } catch {
+      toast({
+        title: 'Upload failed',
+        description: 'Network error while uploading image.',
+        tone: 'error',
+      });
+    } finally {
+      setUploadingAttachment(false);
+    }
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (file) {
+      void uploadAttachmentFile(file);
+    }
+  }
+
+  function handleComposerPaste(
+    event: React.ClipboardEvent<HTMLTextAreaElement>
+  ) {
+    const items = event.clipboardData?.items;
+    if (!items) return;
+    for (const item of Array.from(items)) {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const file = item.getAsFile();
+        if (file) {
+          event.preventDefault();
+          void uploadAttachmentFile(file);
+          return;
+        }
+      }
+    }
+  }
+
+  function insertValidatedLink() {
+    const raw = linkUrlInput.trim();
+    if (!raw) return;
+
+    const normalized =
+      !raw.includes('://') && !raw.includes(':') ? `https://${raw}` : raw;
+
+    if (!isSafeHttpUrl(normalized)) {
+      toast({
+        title: 'Invalid link URL',
+        description: 'Only http:// and https:// links are allowed.',
+        tone: 'error',
+      });
+      return;
+    }
+
+    setDraft((prev) => {
+      const trimmedPrev = prev.trimEnd();
+      return trimmedPrev ? `${trimmedPrev}\n${normalized}` : normalized;
+    });
+    setLinkUrlInput('');
+    setLinkInputOpen(false);
+  }
+
   async function sendMessage(event?: React.FormEvent) {
     event?.preventDefault();
-    if (!activeId || !draft.trim() || sending || isBlocked) return;
+    if (
+      !activeId ||
+      (!draft.trim() && !pendingAttachment) ||
+      sending ||
+      uploadingAttachment ||
+      isBlocked
+    ) {
+      return;
+    }
+
     setSending(true);
     try {
       const res = await fetch(`/api/conversations/${activeId}/messages`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ body: draft.trim() }),
+        body: JSON.stringify({
+          body: draft.trim(),
+          attachmentUrl: pendingAttachment?.url ?? null,
+          attachmentType: pendingAttachment ? 'IMAGE' : null,
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -301,6 +492,8 @@ export function MessagesClient({
                   id: created.id,
                   sender_id: created.sender_id,
                   body: created.body,
+                  attachment_url: created.attachment_url ?? null,
+                  attachment_type: created.attachment_type ?? null,
                   created_at: created.created_at,
                 },
                 participants: c.participants.map((p) =>
@@ -318,6 +511,7 @@ export function MessagesClient({
         );
       });
       setDraft('');
+      clearPendingAttachment();
     } finally {
       setSending(false);
     }
@@ -569,7 +763,13 @@ export function MessagesClient({
                           )}
                         >
                           {lastMsg
-                            ? `${lastMsg.sender_id === currentUserId ? 'You: ' : ''}${lastMsg.body}`
+                            ? `${lastMsg.sender_id === currentUserId ? 'You: ' : ''}${
+                                lastMsg.attachment_url
+                                  ? lastMsg.body === 'Shared an image'
+                                    ? 'Shared an image'
+                                    : `Image: ${lastMsg.body}`
+                                  : lastMsg.body
+                              }`
                             : partner?.username
                               ? `@${partner.username} · Start chatting`
                               : 'Say hello to start chatting'}
@@ -685,6 +885,17 @@ export function MessagesClient({
                 ) : (
                   messages.map((msg) => {
                     const mine = msg.sender_id === currentUserId;
+                    const hasAttachment = Boolean(msg.attachment_url);
+                    const hasCaption = !(
+                      hasAttachment && msg.body.trim() === 'Shared an image'
+                    );
+                    const segments = hasCaption
+                      ? tokenizeMessageLinks(msg.body)
+                      : [];
+                    const links = hasCaption
+                      ? extractUniqueMessageLinks(msg.body)
+                      : [];
+
                     return (
                       <div
                         key={msg.id}
@@ -698,18 +909,101 @@ export function MessagesClient({
                         )}
                         <div
                           className={cn(
-                            'min-w-0 max-w-[82%] rounded-2xl px-3.5 py-2.5 text-sm shadow-sm sm:max-w-[68%] sm:px-4',
+                            'min-w-0 max-w-[82%] space-y-2 rounded-2xl px-3.5 py-2.5 text-sm shadow-sm sm:max-w-[68%] sm:px-4',
                             mine
                               ? 'rounded-br-sm bg-mint text-ink font-medium'
                               : 'rounded-bl-sm border border-line bg-panel text-slate-200'
                           )}
                         >
-                          <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">
-                            {msg.body}
-                          </p>
+                          {hasAttachment && msg.attachment_url && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setLightboxImage({
+                                  url: msg.attachment_url!,
+                                  caption: hasCaption ? msg.body : undefined,
+                                })
+                              }
+                              aria-label="View shared image"
+                              className="block overflow-hidden rounded-xl border border-black/15 bg-black/10 transition hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigoAccent"
+                            >
+                              <Image
+                                src={msg.attachment_url}
+                                alt={hasCaption ? msg.body : 'Shared image attachment'}
+                                width={360}
+                                height={240}
+                                unoptimized
+                                className="max-h-64 w-auto max-w-full object-cover"
+                              />
+                            </button>
+                          )}
+
+                          {hasCaption && (
+                            <p className="whitespace-pre-wrap break-words [overflow-wrap:anywhere] leading-relaxed">
+                              {segments.map((seg, index) =>
+                                seg.type === 'link' ? (
+                                  <a
+                                    key={`${msg.id}-seg-${index}`}
+                                    href={seg.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className={cn(
+                                      'underline underline-offset-2 transition',
+                                      mine
+                                        ? 'font-semibold text-ink decoration-ink/50 hover:opacity-80'
+                                        : 'font-medium text-mint decoration-mint/50 hover:text-emerald-300'
+                                    )}
+                                  >
+                                    {seg.display}
+                                  </a>
+                                ) : (
+                                  <React.Fragment key={`${msg.id}-seg-${index}`}>
+                                    {seg.value}
+                                  </React.Fragment>
+                                )
+                              )}
+                            </p>
+                          )}
+
+                          {links.length > 0 && (
+                            <div className="space-y-1.5 pt-0.5">
+                              {links.map((link) => (
+                                <a
+                                  key={`${msg.id}-${link.url}`}
+                                  href={link.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className={cn(
+                                    'flex min-w-0 items-center justify-between gap-2 rounded-xl border px-2.5 py-1.5 text-xs transition',
+                                    mine
+                                      ? 'border-ink/20 bg-ink/10 text-ink hover:bg-ink/15'
+                                      : 'border-line bg-ink/60 text-foreground hover:border-mint/40 hover:text-mint'
+                                  )}
+                                >
+                                  <span className="flex min-w-0 items-center gap-1.5">
+                                    <ExternalLink size={12} className="shrink-0" />
+                                    <span className="truncate font-semibold">
+                                      {link.hostname}
+                                    </span>
+                                    {link.pathname && (
+                                      <span
+                                        className={cn(
+                                          'truncate text-[11px]',
+                                          mine ? 'text-ink/75' : 'text-muted'
+                                        )}
+                                      >
+                                        {link.pathname}
+                                      </span>
+                                    )}
+                                  </span>
+                                </a>
+                              ))}
+                            </div>
+                          )}
+
                           <p
                             className={cn(
-                              'mt-1 text-[10px]',
+                              'text-[10px]',
                               mine
                                 ? 'text-right text-ink/70'
                                 : 'text-muted'
@@ -725,16 +1019,138 @@ export function MessagesClient({
                 <div ref={messagesEndRef} />
               </div>
 
+              {/* Attachment / Link Composer Previews */}
+              {(pendingAttachment || uploadingAttachment || linkInputOpen) && (
+                <div className="shrink-0 space-y-2 border-t border-line bg-panel/95 px-3 py-2.5 sm:px-4">
+                  {(pendingAttachment || uploadingAttachment) && (
+                    <div className="flex items-center justify-between gap-3 rounded-xl border border-line bg-ink/70 px-3 py-2">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        {pendingAttachment ? (
+                          <Image
+                            src={pendingAttachment.previewUrl}
+                            alt={pendingAttachment.name}
+                            width={40}
+                            height={40}
+                            unoptimized
+                            className="h-10 w-10 shrink-0 rounded-lg border border-line object-cover"
+                          />
+                        ) : (
+                          <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-line bg-elevated text-mint">
+                            <ImagePlus size={16} />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-medium text-foreground">
+                            {uploadingAttachment
+                              ? 'Uploading image…'
+                              : pendingAttachment?.name}
+                          </p>
+                          <p className="text-[11px] text-muted">
+                            {uploadingAttachment
+                              ? 'Checking image & uploading privately'
+                              : 'Ready to send in this chat'}
+                          </p>
+                        </div>
+                      </div>
+
+                      {pendingAttachment && !uploadingAttachment && (
+                        <button
+                          type="button"
+                          onClick={clearPendingAttachment}
+                          aria-label="Remove image attachment"
+                          className="rounded-lg p-1 text-muted hover:bg-white/5 hover:text-foreground"
+                        >
+                          <X size={15} />
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  {linkInputOpen && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <input
+                        type="url"
+                        value={linkUrlInput}
+                        onChange={(e) => setLinkUrlInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            insertValidatedLink();
+                          }
+                        }}
+                        placeholder="https://github.com/... or https://pump.fun/..."
+                        aria-label="Link URL input"
+                        className="min-w-0 flex-1 rounded-xl border border-line bg-ink px-3 py-1.5 text-base text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none sm:text-xs"
+                      />
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={insertValidatedLink}
+                      >
+                        Add link
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          setLinkInputOpen(false);
+                          setLinkUrlInput('');
+                        }}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Message Composer */}
               <form
                 onSubmit={sendMessage}
-                className="flex shrink-0 items-end gap-2 border-t border-line bg-panel p-2.5 sm:p-4"
+                className="flex shrink-0 items-end gap-1.5 border-t border-line bg-panel p-2.5 sm:gap-2 sm:p-4"
               >
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/gif"
+                  aria-label="Upload image file"
+                  className="hidden"
+                  onChange={handleFileChange}
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Attach image"
+                  disabled={isBlocked || uploadingAttachment}
+                  className="h-[42px] shrink-0 px-2.5 text-muted hover:text-mint"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <ImagePlus size={18} />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  aria-label="Insert link"
+                  disabled={isBlocked}
+                  className={cn(
+                    'h-[42px] shrink-0 px-2.5',
+                    linkInputOpen
+                      ? 'bg-mint/10 text-mint'
+                      : 'text-muted hover:text-mint'
+                  )}
+                  onClick={() => setLinkInputOpen((open) => !open)}
+                >
+                  <Link2 size={18} />
+                </Button>
                 <textarea
                   rows={1}
                   aria-label="Message input"
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
+                  onPaste={handleComposerPaste}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
                       e.preventDefault();
@@ -745,7 +1161,7 @@ export function MessagesClient({
                   placeholder={
                     isBlocked
                       ? 'Blocked — unblock to message'
-                      : 'Write a message…'
+                      : 'Write a message or paste a link/image…'
                   }
                   className="min-w-0 min-h-[42px] max-h-32 flex-1 resize-none rounded-xl border border-line bg-ink/80 px-3 py-2.5 text-base text-foreground placeholder:text-slate-500 focus:border-mint/60 focus:outline-none disabled:opacity-50 sm:px-3.5 sm:text-sm"
                 />
@@ -754,7 +1170,11 @@ export function MessagesClient({
                   aria-label="Send message"
                   className="h-[42px] shrink-0 px-3 sm:px-4"
                   loading={sending}
-                  disabled={isBlocked || !draft.trim()}
+                  disabled={
+                    isBlocked ||
+                    uploadingAttachment ||
+                    (!draft.trim() && !pendingAttachment)
+                  }
                 >
                   <Send size={15} />
                   <span className="hidden sm:inline">Send</span>
@@ -857,6 +1277,46 @@ export function MessagesClient({
         description="Blocked users cannot send you direct messages until you unblock them."
         confirmLabel="Block User"
       />
+
+      <Dialog
+        open={Boolean(lightboxImage)}
+        onClose={() => setLightboxImage(null)}
+        title="Shared Image"
+        description={lightboxImage?.caption}
+      >
+        {lightboxImage && (
+          <div className="space-y-4">
+            <div className="overflow-hidden rounded-xl border border-line bg-ink p-2">
+              <Image
+                src={lightboxImage.url}
+                alt={lightboxImage.caption ?? 'Shared image preview'}
+                width={960}
+                height={720}
+                unoptimized
+                className="mx-auto max-h-[65dvh] w-auto max-w-full rounded-lg object-contain"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <a
+                href={lightboxImage.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-line px-3.5 py-2 text-xs font-medium text-foreground hover:border-mint/50 hover:text-mint"
+              >
+                Open original
+                <ExternalLink size={13} />
+              </a>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setLightboxImage(null)}
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        )}
+      </Dialog>
     </>
   );
 }

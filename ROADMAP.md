@@ -25,7 +25,7 @@
 
 ### Milestone 4 — Community, Messaging, Notifications & Dashboards
 - **Community Discussions & Polls:** `/community`, `/community/[id]`, `GET/POST /api/discussions`, 1-vote-per-user polls (`/api/discussions/[id]/vote`), bookmarks (`/bookmark`), emoji reactions (`/api/reactions`), and comments.
-- **Realtime Direct Messaging & Blocking:** Social two-pane DM inbox (`/messages`, `/api/conversations`, `/api/conversations/[id]/messages`) with conversation user list, `New chat` modal, unread dots, previews, partner profiles, `get_or_create_direct_conversation` RPC, and `/api/users/[id]/block` enforced in Postgres RLS & triggers.
+- **Realtime Direct Messaging & Blocking:** Social two-pane DM inbox (`/messages`, `/api/conversations`, `/api/conversations/[id]/messages`, `/api/conversations/[id]/attachments`) with conversation user list, `New chat` modal, safe inline HTTP(S) link previews & link-insert toolbar, private image attachments + lightbox preview, unread dots, previews, partner profiles, `get_or_create_direct_conversation` RPC, and `/api/users/[id]/block` enforced in Postgres RLS & triggers.
 - **Notifications & Role-Aware Dashboard:** `/notifications` (`/api/notifications`) with category filter tabs, Realtime `INSERT`/`UPDATE` syncing, comprehensive Postgres triggers (follows, project engagement, comments/mentions, reactions, collaboration activities/milestones, launches, achievements, verification, reports, announcements) + `/dashboard` showing live user projects, collaborations, launches, saved items, achievements, reputation, and settings.
 
 ### Milestone 5 — Pump.fun Assisted Launch System

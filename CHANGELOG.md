@@ -4,6 +4,17 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.5.2-messages-links-and-images] - 2026-12-14
+
+### Added
+- **Direct Message Link & Image Sharing:**
+  - Added migration [20261214001300_message_attachments.sql](./supabase/migrations/20261214001300_message_attachments.sql) adding `attachment_url` / `attachment_type` columns on `public.messages` and a private `attachments` Supabase Storage bucket (`public: false`, 5 MB, PNG/JPEG/WebP/GIF) scoped to active conversation participants (`${conversation_id}/${sender_id}/...`); regenerated [types/database.ts](./types/database.ts).
+  - Created [lib/validation/media.ts](./lib/validation/media.ts) centralizing magic-byte image checks, conversation-scoped attachment URL/path validation, and safe `http://`/`https://` inline link tokenization (`javascript:`/`data:`/`file:` rejected); reused across [app/api/uploads/media/route.ts](./app/api/uploads/media/route.ts) and new [app/api/conversations/[id]/attachments/route.ts](./app/api/conversations/[id]/attachments/route.ts) (`POST` upload + `GET` participant-authenticated stream).
+  - Updated [app/api/conversations/[id]/messages/route.ts](./app/api/conversations/[id]/messages/route.ts), [app/messages/page.tsx](./app/messages/page.tsx), and [messages-client.tsx](./components/messages/messages-client.tsx) to support image attachments (picker + paste), attachment preview + lightbox modal, clickable HTTP(S) link chips, and validated link insertion toolbar.
+  - Added unit and security tests in [media-validation.test.ts](./tests/unit/media-validation.test.ts), [messages-client.test.tsx](./tests/unit/messages-client.test.tsx), and [api-guards.test.ts](./tests/security/api-guards.test.ts).
+
+---
+
 ## [0.5.1-responsive-messages-ui-tokens] - 2026-12-14
 
 ### Fixed

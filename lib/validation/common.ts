@@ -1,18 +1,9 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import { isValidSolanaAddress } from '@/lib/security/solana';
+import { isSafeHttpUrl } from './media';
 
-/**
- * Validates HTTP(S) URLs strictly, rejecting javascript:, data:, vbscript:, and file: URIs.
- */
-export function isSafeHttpUrl(raw: string): boolean {
-  try {
-    const parsed = new URL(raw);
-    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
-  } catch {
-    return false;
-  }
-}
+export { isSafeHttpUrl };
 
 export function isValidPumpFunUrl(raw: string): boolean {
   try {

@@ -263,4 +263,55 @@ describe('API Security & Authorization Guards', () => {
 
     expect(res.status).toBe(409);
   });
+
+  it('rejects unauthenticated and cross-conversation attachment access', async () => {
+    const convId = '11111111-1111-4111-8111-111111111111';
+    const otherConvId = '99999999-9999-4999-8999-999999999999';
+    const { GET: getAttach, POST: postAttach } = await import(
+      '@/app/api/conversations/[id]/attachments/route'
+    );
+
+    const unauthGet = await getAttach(
+      new Request(`http://localhost/api/conversations/${convId}/attachments?path=x`),
+      { params: Promise.resolve({ id: convId }) }
+    );
+    const unauthPost = await postAttach(
+      new Request(`http://localhost/api/conversations/${convId}/attachments`, {
+        method: 'POST',
+      }),
+      { params: Promise.resolve({ id: convId }) }
+    );
+    expect(unauthGet.status).toBe(401);
+    expect(unauthPost.status).toBe(401);
+
+    mockRequireApiActor.mockResolvedValue({
+      actor: {
+        authUser: { id: '22222222-2222-4222-8222-222222222222' },
+        profile: null,
+        roles: ['DEVELOPER'],
+        isAdmin: false,
+        isModeratorOrAdmin: false,
+      },
+      errorResponse: null,
+    });
+
+    const { POST: sendMsg } = await import(
+      '@/app/api/conversations/[id]/messages/route'
+    );
+    const badAttachRes = await sendMsg(
+      new Request(`http://localhost/api/conversations/${convId}/messages`, {
+        method: 'POST',
+        body: JSON.stringify({
+          body: 'hello',
+          attachmentUrl: `/api/conversations/${otherConvId}/attachments?path=${encodeURIComponent(
+            `${otherConvId}/22222222-2222-4222-8222-222222222222/33333333-3333-4333-8333-333333333333.png`
+          )}`,
+          attachmentType: 'IMAGE',
+        }),
+      }),
+      { params: Promise.resolve({ id: convId }) }
+    );
+
+    expect(badAttachRes.status).toBe(400);
+  });
 });
