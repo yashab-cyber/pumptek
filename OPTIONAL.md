@@ -137,12 +137,22 @@ Choose **one** of the three approaches below:
   https://pumptek-*-yashab-alams-projects.vercel.app/auth/confirm*
   ```
 
-### [ ] Custom Domain Setup
-When you attach a custom domain (e.g., `https://pumptek.io`):
-1. Add the domain in **Vercel Dashboard → `pumptek` → Settings → Domains**.
-2. Update `NEXT_PUBLIC_APP_URL` (`Production`) in Vercel to your custom domain and redeploy.
-3. Update **Site URL** and **Redirect URLs** in Supabase **Authentication → URL Configuration**.
-4. Update the GitHub OAuth App **Homepage URL** in GitHub Developer Settings.
+### [ ] Custom Domain Setup (`pumptek.online`)
+1. **[x] Vercel Project Domains Configured (`prj_JMuZ4Haopub9GxaoGr3lBwmm231l`):**
+   - `pumptek.online` added & verified (`primary` apex domain).
+   - `www.pumptek.online` added & verified (`308` permanent redirect → `pumptek.online`).
+2. **[x] `NEXT_PUBLIC_APP_URL` Updated on Vercel:**
+   - Updated Vercel env var `NEXT_PUBLIC_APP_URL` (`Production` / `Preview`) to `https://pumptek.online`.
+3. **[ ] Add Hostinger DNS Records (`Domains → pumptek.online → DNS / Nameservers`):**
+   - Remove any default Hostinger parking `A`, `AAAA`, or `CNAME` records on `@` and `www`.
+   - Add:
+     - `A` record | Name: `@` | Points to: `216.198.79.1` | TTL: `3600`
+     - `CNAME` record | Name: `www` | Target: `8eacd01208fb4bfa.vercel-dns-017.com` *(or `cname.vercel-dns.com`)* | TTL: `3600`
+4. **[ ] Update Supabase Auth URL Configuration (`yvicqioacuctflpxhytu` → Authentication → URL Configuration):**
+   - Set **Site URL** to `https://pumptek.online`.
+   - Add `https://pumptek.online/auth/callback*` and `https://pumptek.online/auth/confirm*` to **Redirect URLs** *(keep `https://pumptek-rouge.vercel.app/...` while transitioning)*.
+5. **[ ] Update GitHub OAuth App Homepage URL:**
+   - In GitHub Developer Settings → OAuth Apps → PumpTek, set **Homepage URL** to `https://pumptek.online` *(keep Authorization callback URL as `https://yvicqioacuctflpxhytu.supabase.co/auth/v1/callback`)*.
 
 ---
 
