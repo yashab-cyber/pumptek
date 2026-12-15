@@ -28,9 +28,106 @@ None of these are required for browsing, auth, marketplace publishing, collabora
 
 ## 2. Optional Auth, Email & Domain Polish
 
+> **Reminder (`PT-032` — Future Action):** Supabase confirmation, magic-link, and password-reset emails currently use Supabase's default template/sender because the connected Supabase MCP cannot edit hosted Auth template settings (`mailer_templates_*`). PumpTek's backend ([/auth/confirm](./app/auth/confirm/route.ts), [/auth/callback](./app/auth/callback/route.ts), and Postgres trigger `on_auth_user_confirmed`) is already wired—follow the steps below whenever you are ready to apply PumpTek's branded emails.
+
+### [ ] Custom Supabase Auth Email Templates (`PT-032`)
+
+Choose **one** of the three approaches below:
+
+#### Approach A: Supabase Dashboard UI *(Recommended & Fastest — no extra API keys needed)*
+1. Open **Supabase Dashboard (`yvicqioacuctflpxhytu`) → Authentication → URL Configuration** and confirm both callback routes are in **Redirect URLs**:
+   - `https://pumptek-rouge.vercel.app/auth/callback*` *(and `http://localhost:3000/auth/callback*` for local dev)*
+   - `https://pumptek-rouge.vercel.app/auth/confirm*` *(or your custom domain once configured)*
+2. Go to **Authentication → Emails (Templates)** and customize the subjects & HTML bodies below.
+   - *Link variable note:* Keep `{{ .ConfirmationURL }}` (preserves `emailRedirectTo` query params such as `?ref=...`), or switch the `href` to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` for direct server-side OTP hash verification via [/auth/confirm](./app/auth/confirm/route.ts) (`on_auth_user_confirmed` awards referral XP cleanly in both cases).
+   - *Anti-prefetching note:* If corporate mail scanners (`Safe Links`) consume links automatically, include `{{ .Token }}` (6-digit OTP) in the body as fallback or route via `/auth/confirm`.
+
+1. **Confirm signup**
+   - **Subject:** `Confirm your PumpTek account`
+   - **Body:**
+   ```html
+   <div style="margin:0;padding:32px 16px;background-color:#080B12;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#F5F7FA;">
+     <div style="max-width:540px;margin:0 auto;background-color:#101722;border:1px solid #263243;border-radius:16px;padding:32px;">
+       <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#42E6C0;">PUMPTEK</p>
+       <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#F5F7FA;">Confirm your email address</h1>
+       <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#94A3B8;">
+         Welcome to PumpTek — where technology developers and Pump.fun creators collaborate around transparent agreements and earned reputation.
+       </p>
+       <p style="margin:0 0 24px;">
+         <a href="{{ .ConfirmationURL }}" style="display:inline-block;background-color:#42E6C0;color:#080B12;font-size:14px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;">
+           Verify &amp; Complete Profile
+         </a>
+       </p>
+       <p style="margin:0 0 16px;font-size:12px;line-height:1.5;color:#94A3B8;">
+         Or copy this link into your browser:<br />
+         <span style="color:#F5F7FA;word-break:break-all;">{{ .ConfirmationURL }}</span>
+       </p>
+       <hr style="border:none;border-top:1px solid #263243;margin:24px 0;" />
+       <p style="margin:0;font-size:11px;line-height:1.5;color:#94A3B8;">
+         Non-custodial platform: PumpTek will never ask for private keys or recovery seed phrases. If you didn&apos;t create an account, you can safely ignore this email.<br />
+         Official X: <a href="https://x.com/_pumptek" style="color:#42E6C0;text-decoration:none;">@_pumptek</a>
+       </p>
+     </div>
+   </div>
+   ```
+
+2. **Magic Link**
+   - **Subject:** `Your PumpTek sign-in link`
+   - **Body:**
+   ```html
+   <div style="margin:0;padding:32px 16px;background-color:#080B12;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#F5F7FA;">
+     <div style="max-width:540px;margin:0 auto;background-color:#101722;border:1px solid #263243;border-radius:16px;padding:32px;">
+       <p style="margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#42E6C0;">PUMPTEK</p>
+       <h1 style="margin:0 0 12px;font-size:22px;line-height:1.3;color:#F5F7FA;">Sign in to PumpTek</h1>
+       <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#94A3B8;">
+         Use this single-use sign-in link to access your account. It expires shortly.
+       </p>
+       <p style="margin:0 0 24px;">
+         <a href="{{ .ConfirmationURL }}" style="display:inline-block;background-color:#42E6C0;color:#080B12;font-size:14px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;">
+           Sign In to PumpTek
+         </a>
+       </p>
+       <hr style="border:none;border-top:1px solid #263243;margin:24px 0;" />
+       <p style="margin:0;font-size:11px;line-height:1.5;color:#94A3B8;">
+         If you didn&apos;t request this link, you can safely ignore this email. · <a href="https://x.com/_pumptek" style="color:#42E6C0;text-decoration:none;">@_pumptek</a>
+       </p>
+     </div>
+   </div>
+   ```
+
+3. **Reset Password & Change Email** *(Optional matching polish)*
+   - Update **Reset password** (`{{ .ConfirmationURL }}`, button text `Reset Password`) and **Change email address** (`Confirm {{ .NewEmail }}`) using the same dark card wrapper above.
+
+#### Approach B: One-Command Update via Supabase Management API
+1. Generate a scoped Personal Access Token at `https://supabase.com/dashboard/account/tokens`.
+2. Export your token and back up current templates:
+   ```bash
+   export SUPABASE_ACCESS_TOKEN="sbp_..."
+   export PROJECT_REF="yvicqioacuctflpxhytu"
+   curl -s "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+     -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" > auth-config-backup.json
+   ```
+3. Push updated subjects & templates (`mailer_subjects_confirmation`, `mailer_templates_confirmation_content`, `mailer_subjects_magic_link`, `mailer_templates_magic_link_content`):
+   ```bash
+   curl -X PATCH "https://api.supabase.com/v1/projects/$PROJECT_REF/config/auth" \
+     -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" \
+     -H "Content-Type: application/json" \
+     -d '{
+       "mailer_subjects_confirmation": "Confirm your PumpTek account",
+       "mailer_templates_confirmation_content": "<div style=\"margin:0;padding:32px 16px;background-color:#080B12;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:#F5F7FA;\"><div style=\"max-width:540px;margin:0 auto;background-color:#101722;border:1px solid #263243;border-radius:16px;padding:32px;\"><p style=\"margin:0 0 8px;font-size:12px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#42E6C0;\">PUMPTEK</p><h1 style=\"margin:0 0 12px;font-size:22px;color:#F5F7FA;\">Confirm your email address</h1><p style=\"margin:0 0 24px;font-size:14px;line-height:1.6;color:#94A3B8;\">Welcome to PumpTek — where technology developers and Pump.fun creators collaborate around transparent agreements and earned reputation.</p><p style=\"margin:0 0 24px;\"><a href=\"{{ .ConfirmationURL }}\" style=\"display:inline-block;background-color:#42E6C0;color:#080B12;font-size:14px;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:10px;\">Verify &amp; Complete Profile</a></p><hr style=\"border:none;border-top:1px solid #263243;margin:24px 0;\" /><p style=\"margin:0;font-size:11px;line-height:1.5;color:#94A3B8;\">Non-custodial platform: PumpTek will never ask for private keys or seed phrases. Official X: https://x.com/_pumptek</p></div></div>"
+     }'
+   ```
+
+#### Approach C: Full React Email Pipeline (`Send Email` Auth Hook + Resend)
+1. Create an account + verify your sending domain in **Resend** (disable click/open tracking so verification links are never rewritten) and generate a `RESEND_API_KEY`.
+2. Scaffold and deploy a `send-email` Edge Function (`supabase/functions/send-email/index.ts`, verified via `standardwebhooks` + `SEND_EMAIL_HOOK_SECRET`) using Supabase CLI or MCP `deploy_edge_function` + `create_edge_function_secret`.
+3. Enable **Supabase Dashboard → Authentication → Hooks → Send Email Hook** pointing to your `send-email` Edge Function URL and paste the generated `SEND_EMAIL_HOOK_SECRET`.
+
+---
+
 ### [ ] Custom SMTP Provider in Supabase Auth
-- **Why:** Supabase's built-in email sender enforces tight hourly/rate limits for transactional magic links and password-reset/confirmation emails.
-- **Where:** Supabase Dashboard → **Authentication → Email (SMTP Settings)** (e.g., Resend, Postmark, AWS SES).
+- **Why:** Supabase's built-in email sender enforces tight hourly/rate limits for transactional magic links and password-reset/confirmation emails, and sends from a generic `noreply@mail.app.supabase.io` address.
+- **Where:** Supabase Dashboard → **Authentication → Email (SMTP Settings)** (e.g., Resend, Postmark, AWS SES — disable external click-tracking so verification tokens stay intact).
 
 ### [ ] Vercel Preview Deployment Redirect Allowlist
 - **Why:** Lets Git branch Preview URLs test OAuth/Magic Links cleanly without redirecting to production.

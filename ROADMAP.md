@@ -43,9 +43,9 @@
 
 ## Remaining Milestone 7 Hardening & Operational Configuration
 - Add **Playwright E2E test suite** covering desktop and mobile user journeys (registration, project publishing, collaboration approval, messaging, wallet challenge, launch directory).
-- Configure optional production secrets where desired:
+- Configure optional production secrets & email branding where desired:
   - `SUPABASE_SERVICE_ROLE_KEY` (required in runtime `.env` for persistent `WALLET_SIGNED` wallet verification and verified GitHub repo badges).
-  - GitHub OAuth Client ID/Secret and production SMTP in the Supabase Dashboard (`Authentication -> Providers`).
+  - GitHub OAuth Client ID/Secret, **branded Supabase Auth email templates (`PT-032`)**, and Custom SMTP / Send Email Hook in the Supabase Dashboard (`Authentication -> Emails / Providers`, see [OPTIONAL.md](./OPTIONAL.md)).
   - `SOLANA_RPC_URL` and `GITHUB_TOKEN` for higher rate limits / on-chain mint verification enrichment.
 - Optional SQL cleanup in Supabase Studio SQL Editor: replace overlapping `FOR ALL` admin/owner policies with split `INSERT`/`UPDATE`/`DELETE` policies on 5 tables (`project_categories`, `project_milestones`, `collaboration_milestones`, `feature_flags`, `platform_announcements`) to clear the 5 remaining `multiple_permissive_policies` performance advisor warnings (skipped in automated MCP runs because `DROP POLICY` requires interactive confirmation).
 - Add explicit `Content-Security-Policy` and production HSTS headers tailored to the deployed domain & Supabase project URL.
