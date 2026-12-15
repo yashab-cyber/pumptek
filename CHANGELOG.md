@@ -9,7 +9,7 @@ All notable changes to PumpTek are documented in this file.
 ### Configured
 - **Custom Domain (`pumptek.online`) on Vercel:**
   - Added `pumptek.online` and `www.pumptek.online` (`308` permanent redirect → `pumptek.online`) to Vercel project `prj_JMuZ4Haopub9GxaoGr3lBwmm231l`.
-  - Updated Vercel `NEXT_PUBLIC_APP_URL` (`production`/`preview`) to `https://pumptek.online` and documented exact Hostinger DNS records (`A` `@` → `216.198.79.1`, `CNAME` `www` → `8eacd01208fb4bfa.vercel-dns-017.com`) plus Supabase/GitHub OAuth redirect steps in [OPTIONAL.md](./OPTIONAL.md).
+  - Updated Vercel `NEXT_PUBLIC_APP_URL` (`production`/`preview`) to `https://pumptek.online`, configured Hostinger DNS (`A` `@` → `216.198.79.1`, `CNAME` `www` → `8eacd01208fb4bfa.vercel-dns-017.com`), Supabase Auth redirects, and GitHub OAuth URL, verified HTTPS/TLS `200 OK` on `https://pumptek.online`, and updated [README.md](./README.md) & [OPTIONAL.md](./OPTIONAL.md).
 
 ---
 

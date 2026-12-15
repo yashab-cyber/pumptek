@@ -1,6 +1,6 @@
 # OPTIONAL.md — Optional Enhancements, Secrets & Post-Launch Checklist
 
-PumpTek's core platform is deployed and live on Vercel (`https://pumptek-rouge.vercel.app`) backed by Supabase (`yvicqioacuctflpxhytu`) with required public environment variables already configured. Everything in this file is **optional** or **post-launch**, organized so you can enable each piece whenever you are ready.
+PumpTek's core platform is deployed and live at `https://pumptek.online` backed by Supabase (`yvicqioacuctflpxhytu`) with required public environment variables already configured. Everything remaining in this file is **optional** or **post-launch**, organized so you can enable each piece whenever you are ready.
 
 ---
 
@@ -36,8 +36,8 @@ Choose **one** of the three approaches below:
 
 #### Approach A: Supabase Dashboard UI *(Recommended & Fastest — no extra API keys needed)*
 1. Open **Supabase Dashboard (`yvicqioacuctflpxhytu`) → Authentication → URL Configuration** and confirm both callback routes are in **Redirect URLs**:
-   - `https://pumptek-rouge.vercel.app/auth/callback*` *(and `http://localhost:3000/auth/callback*` for local dev)*
-   - `https://pumptek-rouge.vercel.app/auth/confirm*` *(or your custom domain once configured)*
+   - `https://pumptek.online/auth/callback*` *(and `http://localhost:3000/auth/callback*` for local dev)*
+   - `https://pumptek.online/auth/confirm*` *(plus `https://pumptek-rouge.vercel.app/...` if testing the Vercel alias)*
 2. Go to **Authentication → Emails (Templates)** and customize the subjects & HTML bodies below.
    - *Link variable note:* Keep `{{ .ConfirmationURL }}` (preserves `emailRedirectTo` query params such as `?ref=...`), or switch the `href` to `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email` for direct server-side OTP hash verification via [/auth/confirm](./app/auth/confirm/route.ts) (`on_auth_user_confirmed` awards referral XP cleanly in both cases).
    - *Anti-prefetching note:* If corporate mail scanners (`Safe Links`) consume links automatically, include `{{ .Token }}` (6-digit OTP) in the body as fallback or route via `/auth/confirm`.
@@ -137,22 +137,15 @@ Choose **one** of the three approaches below:
   https://pumptek-*-yashab-alams-projects.vercel.app/auth/confirm*
   ```
 
-### [ ] Custom Domain Setup (`pumptek.online`)
+### [x] Custom Domain Setup (`pumptek.online`)
 1. **[x] Vercel Project Domains Configured (`prj_JMuZ4Haopub9GxaoGr3lBwmm231l`):**
-   - `pumptek.online` added & verified (`primary` apex domain).
-   - `www.pumptek.online` added & verified (`308` permanent redirect → `pumptek.online`).
+   - `pumptek.online` added & verified (`A` record → `216.198.79.1`, primary apex domain).
+   - `www.pumptek.online` added & verified (`CNAME` → `8eacd01208fb4bfa.vercel-dns-017.com`, `308` permanent redirect → `pumptek.online`).
 2. **[x] `NEXT_PUBLIC_APP_URL` Updated on Vercel:**
    - Updated Vercel env var `NEXT_PUBLIC_APP_URL` (`Production` / `Preview`) to `https://pumptek.online`.
-3. **[ ] Add Hostinger DNS Records (`Domains → pumptek.online → DNS / Nameservers`):**
-   - Remove any default Hostinger parking `A`, `AAAA`, or `CNAME` records on `@` and `www`.
-   - Add:
-     - `A` record | Name: `@` | Points to: `216.198.79.1` | TTL: `3600`
-     - `CNAME` record | Name: `www` | Target: `8eacd01208fb4bfa.vercel-dns-017.com` *(or `cname.vercel-dns.com`)* | TTL: `3600`
-4. **[ ] Update Supabase Auth URL Configuration (`yvicqioacuctflpxhytu` → Authentication → URL Configuration):**
-   - Set **Site URL** to `https://pumptek.online`.
-   - Add `https://pumptek.online/auth/callback*` and `https://pumptek.online/auth/confirm*` to **Redirect URLs** *(keep `https://pumptek-rouge.vercel.app/...` while transitioning)*.
-5. **[ ] Update GitHub OAuth App Homepage URL:**
-   - In GitHub Developer Settings → OAuth Apps → PumpTek, set **Homepage URL** to `https://pumptek.online` *(keep Authorization callback URL as `https://yvicqioacuctflpxhytu.supabase.co/auth/v1/callback`)*.
+3. **[x] Hostinger DNS Records Configured & Verified (`misconfigured: false`, HTTPS/TLS live).**
+4. **[x] Supabase Auth URL Configuration Updated (`https://pumptek.online`).**
+5. **[x] GitHub OAuth App Homepage URL Updated (`https://pumptek.online`).**
 
 ---
 

@@ -1,6 +1,6 @@
 <div align="center">
 
-<a href="https://pumptek-rouge.vercel.app"><img src="./public/images/file_00000000480c821180d2c3b15de5f1df.png" alt="PumpTek logo" width="120" /></a>
+<a href="https://pumptek.online"><img src="./public/images/file_00000000480c821180d2c3b15de5f1df.png" alt="PumpTek logo" width="120" /></a>
 
 # PumpTek
 
@@ -9,13 +9,13 @@
 
 A full-stack Web3 developer & creator collaboration ecosystem connecting **Technology Developers** shipping real software with **Pump.fun Creators** building crypto communities and launches.
 
-[![Live on Vercel](https://img.shields.io/badge/Live-pumptek--rouge.vercel.app-42E6C0?style=for-the-badge&logo=vercel&logoColor=080B12)](https://pumptek-rouge.vercel.app)
+[![Live App](https://img.shields.io/badge/Live-pumptek.online-42E6C0?style=for-the-badge&logo=vercel&logoColor=080B12)](https://pumptek.online)
 [![Follow @_pumptek on X](https://img.shields.io/badge/X-%40__pumptek-101722?style=for-the-badge&logo=x&logoColor=F5F7FA)](https://x.com/_pumptek)
 [![Next.js 15](https://img.shields.io/badge/Next.js-15_App_Router-101722?style=for-the-badge&logo=nextdotjs&logoColor=F5F7FA)](https://nextjs.org)
 [![Supabase](https://img.shields.io/badge/Supabase-Postgres_%2B_RLS_%2B_Realtime-3ECF8E?style=for-the-badge&logo=supabase&logoColor=080B12)](https://supabase.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-Strict-7589FF?style=for-the-badge&logo=typescript&logoColor=F5F7FA)](https://www.typescriptlang.org)
 
-[Explore Live App](https://pumptek-rouge.vercel.app) · [Official X (@_pumptek)](https://x.com/_pumptek) · [Help Center](https://pumptek-rouge.vercel.app/help) · [PRD](./PRD.md) · [TRD](./TRD.md) · [API Reference](./API.md) · [Optional Setup](./OPTIONAL.md)
+[Explore Live App](https://pumptek.online) · [Official X (@_pumptek)](https://x.com/_pumptek) · [Help Center](https://pumptek.online/help) · [PRD](./PRD.md) · [TRD](./TRD.md) · [API Reference](./API.md) · [Optional Setup](./OPTIONAL.md)
 
 </div>
 
@@ -185,7 +185,7 @@ npm run build        # Production build check
 
 ## Current Status & Roadmap
 
-- **Live Deployment:** Running at **[pumptek-rouge.vercel.app](https://pumptek-rouge.vercel.app)** (`GET /api/health` returning `200 OK` connected to Supabase).
+- **Live Deployment:** Running at **[pumptek.online](https://pumptek.online)** (`GET /api/health` returning `200 OK` connected to Supabase).
 - **Milestones 1–6 & Core Milestone 7:** Implemented and verified (`tsc`, `eslint`, `vitest` `11/11` files / `41/41` tests, `next build`).
 - **Remaining / Optional (`PT-026` & Milestone 8):** Tracked transparently in [OPTIONAL.md](./OPTIONAL.md), [TASKS.md](./TASKS.md), and [ROADMAP.md](./ROADMAP.md).
 
