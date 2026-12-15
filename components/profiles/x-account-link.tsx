@@ -1,6 +1,9 @@
 import { ExternalLink } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
+export const PUMPTEK_X_HANDLE = '_pumptek';
+export const PUMPTEK_X_URL = 'https://x.com/_pumptek';
+
 export function XLogoIcon({
   size = 14,
   className,

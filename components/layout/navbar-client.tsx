@@ -24,6 +24,11 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { cn } from '@/lib/utils';
 import { Brand } from '@/components/brand';
+import {
+  PUMPTEK_X_HANDLE,
+  PUMPTEK_X_URL,
+  XLogoIcon,
+} from '@/components/profiles/x-account-link';
 import { Badge } from '@/components/ui/badge';
 
 export type NavUserSummary = {
@@ -399,7 +404,7 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
               </div>
             )}
 
-            <div className="mt-3 flex items-center justify-center gap-4 border-t border-line/60 pt-3 text-xs text-muted">
+            <div className="mt-3 flex flex-wrap items-center justify-center gap-4 border-t border-line/60 pt-3 text-xs text-muted">
               <Link
                 href="/help"
                 onClick={() => setMobileOpen(false)}
@@ -421,6 +426,16 @@ function NavbarClientInner({ user }: { user: NavUserSummary | null }) {
               >
                 Terms
               </Link>
+              <a
+                href={PUMPTEK_X_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => setMobileOpen(false)}
+                className="inline-flex items-center gap-1 hover:text-mint"
+              >
+                <XLogoIcon size={12} />
+                <span>@{PUMPTEK_X_HANDLE}</span>
+              </a>
             </div>
           </div>
         </div>

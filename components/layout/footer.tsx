@@ -1,5 +1,11 @@
 import Link from 'next/link';
+import { ExternalLink } from 'lucide-react';
 import { Brand } from '@/components/brand';
+import {
+  PUMPTEK_X_HANDLE,
+  PUMPTEK_X_URL,
+  XLogoIcon,
+} from '@/components/profiles/x-account-link';
 
 export function Footer() {
   return (
@@ -13,6 +19,19 @@ export function Footer() {
               with Pump.fun creators around transparent agreements and earned
               reputation.
             </p>
+            <div className="pt-1">
+              <a
+                href={PUMPTEK_X_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Follow PumpTek on X (@${PUMPTEK_X_HANDLE})`}
+                className="inline-flex items-center gap-2 rounded-xl border border-line bg-ink/70 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-mint/50 hover:text-mint"
+              >
+                <XLogoIcon size={13} />
+                <span>@{PUMPTEK_X_HANDLE}</span>
+                <ExternalLink size={11} />
+              </a>
+            </div>
           </div>
 
           <div>
@@ -115,6 +134,15 @@ export function Footer() {
             <Link href="/terms" className="hover:text-mint">
               Terms
             </Link>
+            <a
+              href={PUMPTEK_X_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 hover:text-mint"
+            >
+              <XLogoIcon size={12} />
+              <span>@{PUMPTEK_X_HANDLE}</span>
+            </a>
             <span>
               Independent Web3 ecosystem · Not affiliated with Pump.fun
             </span>

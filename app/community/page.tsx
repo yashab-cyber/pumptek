@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import type { Route } from 'next';
-import { MessageSquare, Pin, Search } from 'lucide-react';
+import { ExternalLink, MessageSquare, Pin, Search } from 'lucide-react';
 import { getCurrentActor } from '@/lib/security/auth';
 import { createClient } from '@/lib/supabase/server';
 import { formatRelativeDate } from '@/lib/utils';
@@ -9,6 +9,11 @@ import { Badge } from '@/components/ui/badge';
 import { EmptyState, ErrorState } from '@/components/ui/states';
 import { Pagination } from '@/components/ui/pagination';
 import { CommunityComposer } from '@/components/community/community-composer';
+import {
+  PUMPTEK_X_HANDLE,
+  PUMPTEK_X_URL,
+  XLogoIcon,
+} from '@/components/profiles/x-account-link';
 
 export const metadata: Metadata = {
   title: 'Community',
@@ -84,6 +89,18 @@ export default async function CommunityPage({
             Technical architecture threads, launch strategy Q&As, community
             polls, and official ecosystem announcements.
           </p>
+          <div className="mt-3">
+            <a
+              href={PUMPTEK_X_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-panel px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-mint/50 hover:text-mint"
+            >
+              <XLogoIcon size={12} />
+              <span>Follow @{PUMPTEK_X_HANDLE} on X</span>
+              <ExternalLink size={11} />
+            </a>
+          </div>
         </div>
 
         <CommunityComposer

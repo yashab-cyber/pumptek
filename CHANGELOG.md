@@ -4,6 +4,16 @@ All notable changes to PumpTek are documented in this file.
 
 ---
 
+## [0.5.7-official-x-account] - 2026-12-15
+
+### Added
+- **Official PumpTek X Account (`https://x.com/_pumptek`):**
+  - Exported `PUMPTEK_X_HANDLE` (`_pumptek`) and `PUMPTEK_X_URL` (`https://x.com/_pumptek`) in [x-account-link.tsx](./components/profiles/x-account-link.tsx).
+  - Wired official `@_pumptek` links into [footer.tsx](./components/layout/footer.tsx), the mobile drawer in [navbar-client.tsx](./components/layout/navbar-client.tsx), the [Community Hub](./app/community/page.tsx), OpenGraph/Twitter metadata in [app/layout.tsx](./app/layout.tsx), and [README.md](./README.md) (Shields.io badge, header link strip, and footer).
+  - Added mobile responsiveness fixes for Manage Referral in [referral-panel.tsx](./components/dashboard/referral-panel.tsx) (`0.5.6` follow-up) and unit coverage in [branding-x.test.tsx](./tests/unit/branding-x.test.tsx).
+
+---
+
 ## [0.5.6-follower-xp-and-referrals] - 2026-12-15
 
 ### Added
